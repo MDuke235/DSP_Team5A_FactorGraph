@@ -124,8 +124,9 @@ end
 
 %% ---------- 7) Độ bất định vị trí + trọng số GPS ----------
 nA  = nnz(f.act);
-P   = inv(full(H));
-dP  = reshape(diag(P), nA, K);
+sc  = 1./sqrt(full(diag(H)));                  % đưa các ẩn về cùng thang đo trước khi nghịch đảo,
+P   = inv(full(H).*(sc*sc'));                  % nếu không MATLAB báo "badly scaled" với IMU lý tưởng
+dP  = reshape(diag(P).*sc.^2, nA, K);
 [~, ~, ~, w] = build_system(X, f, K, false);
 
 %% ---------- 8) Xuất 100 Hz ----------

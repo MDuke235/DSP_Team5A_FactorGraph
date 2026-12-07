@@ -53,8 +53,9 @@ Cả 4 đều đạt các kiểm tra của `check_dataset.m`.
 | S3_figure8_tunnel | 90 | 4 | Giây 40–70 |
 | S4_figure8_outliers | 121 | 12 | Không |
 
-> Data và kết quả ở đây được tạo bằng một trình chạy mã `.m` viết bằng Python, **chưa chạy trên MATLAB**.
-> Chạy `run_group` trên data có sẵn thì số phải gần như trùng bảng dưới. Nếu sinh lại data bằng
+> `run_group` đã chạy trên MATLAB ngày 2026-12-07 với data có sẵn, mọi số trong bảng S1–S4 dưới đây đều trùng.
+> Data, hình và bảng 10 seed được tạo bằng một trình chạy mã `.m` viết bằng Python; `run_monte_carlo`
+> chưa chạy trên MATLAB. Nếu sinh lại data bằng
 > `generate_group_data` trên MATLAB thì chuỗi nhiễu (và số) sẽ khác, dù cùng seed.
 
 ## Kết quả: RMSE vị trí ngang (m)

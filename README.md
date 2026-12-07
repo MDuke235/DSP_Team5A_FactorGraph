@@ -50,8 +50,9 @@ run_group          % baseline vs. our method on S1-S4, tables and plots in resul
 run_monte_carlo    % same comparison on 10 other noise seeds
 ```
 
-> **Status:** the data and numbers below were produced with a Python-based runner for the `.m` files.
-> The code has **not been run in MATLAB yet**. On the committed data, `run_group` should give nearly the same numbers.
+> **Status:** `run_group` was run in MATLAB on the committed data on 2026-12-07; every number in the S1–S4 table
+> below was reproduced. The committed data, the figures and the Monte Carlo table were produced with a
+> Python-based runner for the `.m` files; `run_monte_carlo` has not been run in MATLAB yet.
 
 ### 1. Baseline
 
