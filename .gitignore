@@ -29,3 +29,6 @@ temp/
 # Generated data and results (reproducible with run_all; share challenge data via Drive)
 data/**/*.mat
 artifacts/**/*.mat
+
+# Team dataset: dataset.mat is required by ins_gps_3d/fg_simple.m
+!data/advanced/**/dataset.mat

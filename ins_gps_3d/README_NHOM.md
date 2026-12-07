@@ -5,7 +5,7 @@ Dùng MATLAB cơ bản, không cần toolbox (R2016b trở lên).
 
 ## Chạy
 
-1. Mở MATLAB tại thư mục này, chạy `run_group.m` (dùng data có sẵn trong `datasets/`; nếu thiếu thì tự sinh).
+1. Mở MATLAB tại thư mục `ins_gps_3d`, chạy `run_group.m` (dùng data có sẵn trong `../data/advanced/`; nếu thiếu thì tự sinh).
 2. Muốn thử nhiều bộ nhiễu: `run_monte_carlo`.
 
 Chạy thuật toán trên dữ liệu bất kỳ, kể cả của nhóm khác (cùng định dạng):
@@ -20,7 +20,7 @@ r   = evaluate_est('thu_muc_co_est_va_ground_truth');   % chấm điểm
 
 | File mới | Nhiệm vụ |
 |---|---|
-| `generate_group_data.m` | Sinh bộ data riêng của nhóm (seed 2026), **ghi đè** `datasets/` |
+| `generate_group_data.m` | Sinh bộ data riêng của nhóm (seed 2026), **ghi đè** `../data/advanced/` |
 | `run_group.m` | So sánh baseline và từng cải tiến trên 4 kịch bản |
 | `fg_fusion.m` | Thuật toán của nhóm |
 | `fg_options.m` | Thông số, công tắc bật/tắt từng cải tiến |
@@ -41,7 +41,7 @@ r   = evaluate_est('thu_muc_co_est_va_ground_truth');   % chấm điểm
 Ngoài ra: đạo hàm giải tích thay cho sai phân số; tự khởi tạo hướng (roll, pitch từ trọng lực,
 yaw từ vận tốc GPS) thay vì lấy từ ground truth; xuất 100 Hz; tính cả độ bất định vị trí.
 
-## Data của nhóm (`datasets/`)
+## Data của nhóm (`../data/advanced/`)
 
 4 kịch bản S1–S4 cùng mô hình với baseline chung, seed riêng **2026** (chọn trước khi xem kết quả).
 Cả 4 đều đạt các kiểm tra của `check_dataset.m`.

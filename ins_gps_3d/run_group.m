@@ -13,7 +13,8 @@ clear; clc; close all;
 
 scen = {'S1_figure8_ideal', 'S2_figure8_consumer', ...
         'S3_figure8_tunnel', 'S4_figure8_outliers'};
-if ~exist(fullfile('datasets', scen{4}, 'dataset.mat'), 'file')
+root = fullfile('..', 'data', 'advanced');    % data của nhóm, tính từ thư mục ins_gps_3d
+if ~exist(fullfile(root, scen{4}, 'dataset.mat'), 'file')
   generate_group_data;
 end
 if ~exist('results', 'dir'), mkdir('results'); end
@@ -31,7 +32,7 @@ nV = numel(names);  nS = numel(scen);
 rmseH = zeros(nV,nS);  rmse3 = zeros(nV,nS);  maxH = zeros(nV,nS);  outH = zeros(nV,nS);
 
 for s = 1:nS
-  d   = fullfile('datasets', scen{s});
+  d   = fullfile(root, scen{s});
   fI  = fullfile(d, 'imu.csv');  fG = fullfile(d, 'gps.csv');  fC = fullfile(d, 'config.json');
   G   = dlmread(fullfile(d, 'ground_truth.csv'), ',', 1, 0);
   e0  = deg2rad(G(1,8:10));
