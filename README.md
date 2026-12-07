@@ -40,6 +40,13 @@ M = run_challenge('path/to/Team-YY_case1.mat');                       % baseline
 M = run_challenge('path/to/Team-YY_case1.mat', struct('robust','huber'));  % with outlier rejection
 ```
 
+## 3D factor graph (`ins_gps_3d/`)
+
+Self-contained 3D version built on the shared baseline of the topic: team dataset (S1–S4, seed 2026),
+improved factor graph, ablation and Monte Carlo. It does not use the 2D interface above.
+Open `ins_gps_3d/` as the MATLAB current folder and run `run_group`.
+Details: [ins_gps_3d/README_NHOM.md](ins_gps_3d/README_NHOM.md).
+
 ## Repository structure
 
 ```text
