@@ -5,7 +5,7 @@ estimate the trajectory of a UAV by fusing high-rate IMU measurements with
 low-rate GPS fixes, formulated as a factor graph and solved as a nonlinear
 least-squares problem, robust to GPS outages and outliers.
 
-> Team: **Team-XX** (fill in [GROUP_INFO.md](GROUP_INFO.md)) · Language: **MATLAB** (base MATLAB, no toolbox required for the baseline) · Interface version: **0.1.0**
+> Team: **Team-5A** ([members](GROUP_INFO.md)) · Language: **MATLAB** (base MATLAB, no toolbox required for the baseline) · Interface version: **0.1.0**
 
 ## Getting started
 

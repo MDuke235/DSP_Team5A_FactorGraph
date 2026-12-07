@@ -1,6 +1,6 @@
 project:
   name: "DSP Challenge - Project 5: Factor-Graph INS/GPS Fusion"
-  group_id: "Team-XX"
+  group_id: "Team-5A"
   topic: "Factor-graph fusion of IMU (100 Hz) and GPS (1 Hz) for UAV trajectory estimation"
   interface_version: "0.1.0"
 

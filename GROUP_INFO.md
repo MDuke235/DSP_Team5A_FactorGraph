@@ -1,20 +1,18 @@
 # Team information
 
-- Team ID: Team-XX
+- Team ID: Team-5A
 - Topic: Project 5 — Factor-Graph INS/GPS Fusion
-- Partner teams on the same project (Phase 1): Team-YY, Team-ZZ
 - Current interface version: 0.1.0 (draft, not yet approved by the instructor)
-- Contact person:
+- Contact person: Trần Nguyễn Hà Lan (team leader)
 
 ## Members
 
 | Name | Student ID | Main responsibility | GitHub username |
 |---|---|---|---|
-|  |  |  |  |
-|  |  |  |  |
-|  |  |  |  |
-|  |  |  |  |
-|  |  |  |  |
+| Trần Nguyễn Hà Lan (leader) | 20233861 |  |  |
+| Bùi Duy Thái | 20233875 |  |  |
+| Tạ Minh Đức | 20233839 |  |  |
+| Trương Công Đức | 20233840 |  |  |
 
 ## Initial task allocation
 
