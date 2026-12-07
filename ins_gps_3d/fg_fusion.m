@@ -243,7 +243,7 @@ uv = Ri'*(X.v(:,k+1) - X.v(:,k) - f.g*T);
 up = Ri'*(X.p(:,k+1) - X.p(:,k) - X.v(:,k)*T - 0.5*f.g*T^2);
 r  = P.W*[eR; uv - dv; up - dp];
 
-Ti = jr_inv(eR);  I3 = eye(3);
+Ti = jr_inv(eR);
 Ji = zeros(9,15);  Jj = zeros(9,15);           % cột: hướng, vị trí, vận tốc, bias gyro, bias acc
 Ji(1:3,1:3) = -Ti*Rj'*Ri;
 Ji(1:3,10:12) = -Ti*Frames.expSO3(eR)'*P.D(1:3,1:3);

@@ -1,6 +1,6 @@
 # Phase-1 agreement — Project 5: Factor-Graph INS/GPS Fusion (DRAFT)
 
-Teams: Team-XX, Team-YY, Team-ZZ · Status: **proposal for discussion** · Approved by instructor: ☐
+Teams: Team-5A, Team-YY, Team-ZZ · Status: **proposal for discussion** · Approved by instructor: ☐
 
 The course requires the three teams on the same project to agree on three things before Phase 2
 (Introduction slides, p. 10): the **baseline data model**, the **interface**, and the **evaluator**.
