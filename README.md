@@ -50,9 +50,9 @@ run_group          % baseline vs. our method on S1-S4, tables and plots in resul
 run_monte_carlo    % same comparison on 10 other noise seeds
 ```
 
-> **Status:** `run_group` was run in MATLAB on the committed data on 2026-12-07; every number in the S1–S4 table
-> below was reproduced. The committed data, the figures and the Monte Carlo table were produced with a
-> Python-based runner for the `.m` files; `run_monte_carlo` has not been run in MATLAB yet.
+> **Status:** verified in MATLAB on 2026-12-07. `run_group` on the committed data reproduces every number in the
+> S1–S4 table, and the 10-seed table is the MATLAB output of `run_monte_carlo`. The committed data and figures
+> were produced with a Python-based runner for the `.m` files.
 
 ### 1. Baseline
 
@@ -106,9 +106,9 @@ Mean over 10 other seeds (201–210):
 
 | Scenario | Baseline | Ours | Ours, worst seed |
 |---|---|---|---|
-| S2 | 28.68 | 0.66 | 0.93 |
-| S3 | 42.52 | 0.93 | 1.31 |
-| S4 | 26.37 | 0.64 | 1.16 |
+| S2 | 28.60 | 0.78 | 1.72 |
+| S3 | 42.49 | 0.99 | 1.80 |
+| S4 | 26.22 | 0.74 | 1.39 |
 
 Full results: [ablation.csv](ins_gps_3d/results/ablation.csv), [monte_carlo.csv](ins_gps_3d/results/monte_carlo.csv).
 Method details and limitations (Vietnamese): [README_NHOM.md](ins_gps_3d/README_NHOM.md).

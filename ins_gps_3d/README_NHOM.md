@@ -54,8 +54,8 @@ Cả 4 đều đạt các kiểm tra của `check_dataset.m`.
 | S4_figure8_outliers | 121 | 12 | Không |
 
 > `run_group` đã chạy trên MATLAB ngày 2026-12-07 với data có sẵn, mọi số trong bảng S1–S4 dưới đây đều trùng.
-> Data, hình và bảng 10 seed được tạo bằng một trình chạy mã `.m` viết bằng Python; `run_monte_carlo`
-> chưa chạy trên MATLAB. Nếu sinh lại data bằng
+> Bảng 10 seed là kết quả `run_monte_carlo` trên MATLAB. Data và hình được tạo bằng một trình chạy mã `.m`
+> viết bằng Python. Nếu sinh lại data bằng
 > `generate_group_data` trên MATLAB thì chuỗi nhiễu (và số) sẽ khác, dù cùng seed.
 
 ## Kết quả: RMSE vị trí ngang (m)
@@ -77,9 +77,9 @@ Trên 10 seed khác (201–210, `results/monte_carlo.csv`):
 
 | Kịch bản | Baseline, trung bình | Nhóm, trung bình | Nhóm, seed xấu nhất |
 |---|---|---|---|
-| S2 | 28.68 | 0.66 | 0.93 |
-| S3 | 42.52 | 0.93 | 1.31 |
-| S4 | 26.37 | 0.64 | 1.16 |
+| S2 | 28.60 | 0.78 | 1.72 |
+| S3 | 42.49 | 0.99 | 1.80 |
+| S4 | 26.22 | 0.74 | 1.39 |
 
 ## Những điểm cần nắm khi bảo vệ
 
