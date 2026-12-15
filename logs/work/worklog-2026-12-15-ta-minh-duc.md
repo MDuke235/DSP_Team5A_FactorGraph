@@ -25,20 +25,25 @@
   - `S3_figure8_tunnel`: `90` mẫu GPS, `4` outlier (`4.4%`, lệch ngang `17.3–31.1 m`), trống sóng `39–71 s`.
   - `S4_figure8_outliers`: `121` mẫu GPS, `12` outlier (`9.9%`, lệch ngang `16.6–40.3 m`), không mất sóng.
 
-### Kết quả chạy kiểm chứng trên MATLAB Online (`check_dataset` bản gốc trên repo, toàn bộ `[1]–[5]` ĐẠT)
+### Kết quả chạy kiểm chứng trên MATLAB Online (`check_dataset` bản đầy đủ `[0a]–[5c]` đều ĐẠT)
 
 ```text
 ================ KIỂM TRA DATA SET: S1_figure8_ideal ================
-  [1] ENU -> LLA -> ENU (sai lệch lớn nhất)                       2.874e-09 m      [ĐẠT ]
+  [0a] Không có NaN / Inf trong toàn bộ dữ liệu                           1 bool   [ĐẠT ]
+  [0b] Đúng kích thước N x 3 / M x 3 và nhịp IMU đều              9.095e-15 s      [ĐẠT ]
+  [1] ENU -> LLA -> ENU (sai lệch lớn nhất)                       2.867e-09 m      [ĐẠT ]
   [2] Gia tốc kế lý tưởng lúc đứng yên lệch [0 0 9.81]            2.487e-14 m/s^2  [ĐẠT ]
   [3] VÒNG KÍN: IMU lý tưởng tích phân 120 s, lệch lớn nhất        0.001432 m      [ĐẠT ]
   [4] IMU lý tưởng: bỏ qua kiểm tra nhiễu
   [5] Nhiễu GPS ngang: đo 1.67 m / đặt 1.80 m                        0.9276 lần    [ĐẠT ]
      Số mẫu GPS: 121, outlier: 0, mất sóng: 0 s
+  [5b] Không có mẫu GPS lọt vào khoảng mất sóng                           0 mẫu    [ĐẠT ]
 =====================================================================
 
 ================ KIỂM TRA DATA SET: S2_figure8_consumer ================
-  [1] ENU -> LLA -> ENU (sai lệch lớn nhất)                        3.01e-09 m      [ĐẠT ]
+  [0a] Không có NaN / Inf trong toàn bộ dữ liệu                           1 bool   [ĐẠT ]
+  [0b] Đúng kích thước N x 3 / M x 3 và nhịp IMU đều              9.095e-15 s      [ĐẠT ]
+  [1] ENU -> LLA -> ENU (sai lệch lớn nhất)                       2.829e-09 m      [ĐẠT ]
   [2] Gia tốc kế lý tưởng lúc đứng yên lệch [0 0 9.81]            2.487e-14 m/s^2  [ĐẠT ]
   [3] VÒNG KÍN: IMU lý tưởng tích phân 120 s, lệch lớn nhất        0.001432 m      [ĐẠT ]
   [4a] Nhiễu acc: đo 0.0391 / đặt 0.0392                             0.9971 lần    [ĐẠT ]
@@ -47,10 +52,14 @@
      (Khác nhau là bình thường: lệch trục làm một phần trọng lực 9.81 lọt sang x, y)
   [5] Nhiễu GPS ngang: đo 1.67 m / đặt 1.80 m                        0.9285 lần    [ĐẠT ]
      Số mẫu GPS: 105, outlier: 4, mất sóng: 15 s
+  [5b] Không có mẫu GPS lọt vào khoảng mất sóng                           0 mẫu    [ĐẠT ]
+  [5c] Biên độ 4 outlier khớp dải [15, 40] m                           31.1 m      [ĐẠT ]
 =====================================================================
 
 ================ KIỂM TRA DATA SET: S3_figure8_tunnel ================
-  [1] ENU -> LLA -> ENU (sai lệch lớn nhất)                       3.063e-09 m      [ĐẠT ]
+  [0a] Không có NaN / Inf trong toàn bộ dữ liệu                           1 bool   [ĐẠT ]
+  [0b] Đúng kích thước N x 3 / M x 3 và nhịp IMU đều              9.095e-15 s      [ĐẠT ]
+  [1] ENU -> LLA -> ENU (sai lệch lớn nhất)                       3.302e-09 m      [ĐẠT ]
   [2] Gia tốc kế lý tưởng lúc đứng yên lệch [0 0 9.81]            2.487e-14 m/s^2  [ĐẠT ]
   [3] VÒNG KÍN: IMU lý tưởng tích phân 120 s, lệch lớn nhất        0.001432 m      [ĐẠT ]
   [4a] Nhiễu acc: đo 0.0391 / đặt 0.0392                             0.9971 lần    [ĐẠT ]
@@ -59,10 +68,14 @@
      (Khác nhau là bình thường: lệch trục làm một phần trọng lực 9.81 lọt sang x, y)
   [5] Nhiễu GPS ngang: đo 1.69 m / đặt 1.80 m                          0.94 lần    [ĐẠT ]
      Số mẫu GPS: 90, outlier: 4, mất sóng: 30 s
+  [5b] Không có mẫu GPS lọt vào khoảng mất sóng                           0 mẫu    [ĐẠT ]
+  [5c] Biên độ 4 outlier khớp dải [15, 40] m                           31.1 m      [ĐẠT ]
 =====================================================================
 
 ================ KIỂM TRA DATA SET: S4_figure8_outliers ================
-  [1] ENU -> LLA -> ENU (sai lệch lớn nhất)                       2.972e-09 m      [ĐẠT ]
+  [0a] Không có NaN / Inf trong toàn bộ dữ liệu                           1 bool   [ĐẠT ]
+  [0b] Đúng kích thước N x 3 / M x 3 và nhịp IMU đều              9.095e-15 s      [ĐẠT ]
+  [1] ENU -> LLA -> ENU (sai lệch lớn nhất)                       2.834e-09 m      [ĐẠT ]
   [2] Gia tốc kế lý tưởng lúc đứng yên lệch [0 0 9.81]            2.487e-14 m/s^2  [ĐẠT ]
   [3] VÒNG KÍN: IMU lý tưởng tích phân 120 s, lệch lớn nhất        0.001432 m      [ĐẠT ]
   [4a] Nhiễu acc: đo 0.0391 / đặt 0.0392                             0.9971 lần    [ĐẠT ]
@@ -71,15 +84,18 @@
      (Khác nhau là bình thường: lệch trục làm một phần trọng lực 9.81 lọt sang x, y)
   [5] Nhiễu GPS ngang: đo 1.67 m / đặt 1.80 m                        0.9261 lần    [ĐẠT ]
      Số mẫu GPS: 121, outlier: 12, mất sóng: 0 s
+  [5b] Không có mẫu GPS lọt vào khoảng mất sóng                           0 mẫu    [ĐẠT ]
+  [5c] Biên độ 12 outlier khớp dải [15, 40] m                         40.28 m      [ĐẠT ]
+=====================================================================
 ```
 
 ## Problems or errors
 
-- Máy cá nhân chỉ dùng **MATLAB Online**; đã chạy kiểm chứng trực tiếp `check_dataset` trên `dataset.mat` của cả 4 kịch bản `S1–S4` và đều đạt toàn bộ tiêu chí `[1]–[5]` (lần chạy này dùng bản `check_dataset.m` có sẵn trên MATLAB Online trước khi push bản bổ sung `[0a]/[0b]/[5b]/[5c]`).
+- Máy cá nhân chỉ dùng **MATLAB Online**; đã chạy kiểm chứng trực tiếp bản `check_dataset.m` mới nhất trên `dataset.mat` của cả 4 kịch bản `S1–S4`, toàn bộ các tiêu chí `[0a]–[5c]` đều đạt (`[ĐẠT ]`).
 - Lưu ý đã biết từ `README.md`: không chạy `generate_group_data` để tránh ghi đè bộ dữ liệu `data/advanced/` hiện có vì MATLAB có thể sinh chuỗi ngẫu nhiên khác.
 
 ## Next decision
 
-- Commit và push các file Task 2 (`GROUP_INFO.md`, `ins_gps_3d/imu_params.m`, `ins_gps_3d/check_dataset.m`, `data/advanced/README.md`, `logs/work/worklog-2026-12-15-ta-minh-duc.md`) lên GitHub.
+- Tạo Pull Request từ `duc-develop` vào `main` trên GitHub.
 - Bàn giao bộ dữ liệu `data/advanced/S1..S4` cho người làm Task 3 (chạy Baseline phân tích điểm vỡ) và ôn kỹ bản pitch Task 2.
 - Nhắc các thành viên còn lại điền phần phụ trách và GitHub username vào `GROUP_INFO.md`.
