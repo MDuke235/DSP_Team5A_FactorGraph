@@ -1,2 +1,4 @@
 datasets_mc/
 datasets/
+data/advanced/**/fg_simple_estimate.csv
+ins_gps_3d/results_task3/*.mat
