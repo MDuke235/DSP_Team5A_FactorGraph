@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D INS/GPS Fusion bằng Factor Graph — Học liệu & Kết quả</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a class="brand" href="#top">
+        <span>Factor-Graph INS/GPS 3D</span>
+        <span class="brand-badge">DSP Project</span>
+      </a>
+      <div class="nav-links">
+        <a href="#overview">Tổng quan</a>
+        <a href="#data-model">Mô hình dữ liệu</a>
+        <a href="#algorithm">Thuật toán 3D</a>
+        <a href="#results">Kết quả tương tác</a>
+        <a href="#resources">Chạy code & Paper</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <header class="hero" id="top">
+    <div class="hero-inner">
+      <span class="hero-tag">Hợp nhất Cảm biến Quán tính &amp; Định vị Vệ tinh · Đồ thị Nhân tử trên SO(3)</span>
+      <h1>Hợp nhất INS/GPS 3D Bền vững bằng Tối ưu hóa Đồ thị Nhân tử (Factor Graph)</h1>
+      <p class="lead">
+        Trang học liệu trực quan trình bày đầy đủ từ bản chất bài toán, mô hình nhiễu cảm biến thực tế,
+        kiến trúc thuật toán Factor Graph 15 bậc tự do trên SO(3), đến phòng thí nghiệm kết quả tương tác
+        trên 4 kịch bản chuẩn.
+      </p>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="val">&gt;95%</div><div class="lbl">Giảm RMSE vị trí so với Baseline</div></div>
+        <div class="hero-stat"><div class="val">1.00 m</div><div class="lbl">RMSE ngang khi 10% GPS Outlier (S4)</div></div>
+        <div class="hero-stat"><div class="val">3.42 m</div><div class="lbl">RMSE trong hầm mất GPS 30 giây (S3)</div></div>
+        <div class="hero-stat"><div class="val">100%</div><div class="lbl">Độ phủ biên tin cậy 3σ (chạy ~3.4 s)</div></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 1: OVERVIEW -->
+  <section class="container" id="overview">
+    <div class="section-header">
+      <div class="section-kicker">Phần 1 · Đặt vấn đề</div>
+      <h2>Vì sao phải ghép IMU với GPS — và vì sao chọn Factor Graph?</h2>
+      <p>Chọn từng phương pháp bên dưới để thấy rõ ưu nhược điểm của cảm biến đơn lẻ, bộ lọc EKF truyền thống và Tối ưu hóa Đồ thị Nhân tử.</p>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn" data-compare="imu">Chỉ dùng IMU</button>
+      <button class="tab-btn" data-compare="gps">Chỉ dùng GPS</button>
+      <button class="tab-btn" data-compare="ekf">Lọc EKF</button>
+      <button class="tab-btn active" data-compare="fgo">Factor Graph 3D (Đề xuất)</button>
+    </div>
+    <div class="card" id="compare-panel"></div>
+  </section>
+
+  <!-- SECTION 2: DATA & NOISE MODEL -->
+  <section class="container" id="data-model">
+    <div class="section-header">
+      <div class="section-kicker">Phần 2 · Dữ liệu &amp; Mô hình Cảm biến</div>
+      <h2>Hệ tọa độ ENU/Body và 11 nguồn sai số thực tế</h2>
+      <p>Hệ tọa độ toàn cục dùng <strong>ENU</strong> (Đông–Bắc–Lên), hệ thân xe <strong>Body</strong> (x trước, y trái, z lên). Quỹ đạo kiểm thử hình số 8 (100 m × 50 m, 120 s) với IMU 100 Hz và GPS 1 Hz.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>6 loại sai số IMU MEMS (100 Hz)</h3>
+        <ul>
+          <li><strong>Bias cố định:</strong> lệch điểm 0 (<code>[15, -10, 20] mg</code>; <code>[0.3, -0.2, 0.25] °/s</code>) — nguyên nhân chính gây trôi khi mất GPS.</li>
+          <li><strong>Nhiễu trắng Gaussian:</strong> rung lăn tăn từng mẫu (<code>σ = noiseDensity / √dt</code>).</li>
+          <li><strong>Bias Random Walk:</strong> bias trôi dần không hồi phục theo thời gian.</li>
+          <li><strong>Bias Instability (Gauss-Markov):</strong> bias dao động chậm với hằng số thời gian τ = 100 s.</li>
+          <li><strong>Scale Factor (0.5%):</strong> sai hệ số tỉ lệ theo biên độ gia tốc / tốc độ góc.</li>
+          <li><strong>Misalignment (0.5°):</strong> 3 trục cảm biến lắp không vuông góc hoàn hảo.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>5 loại sai số GPS thực tế (1 Hz)</h3>
+        <ul>
+          <li><strong>Nhiễu trắng Gaussian:</strong> ngang <code>σ_H = 1.5 m</code>, dọc <code>σ_V = 3.0 m</code>.</li>
+          <li><strong>Nhiễu tương quan chậm (Gauss-Markov):</strong> lệch cùng hướng kéo dài τ = 30 s (<code>corrSigmaH = 1.0 m</code>, <code>corrSigmaV = 2.0 m</code>).</li>
+          <li><strong>Outliers (nhảy bậy):</strong> xác suất 3%–10%, lệch ngang phân phối đều <code>15–40 m</code> do phản xạ đa đường.</li>
+          <li><strong>Outage (mất sóng):</strong> mất hoàn toàn tín hiệu 15 s (S2) hoặc 30 s (S3) như khi chui hầm.</li>
+          <li><strong>Lever-Arm:</strong> ăng-ten GPS gắn lệch tâm IMU <code>[0.3, 0, 0.5] m</code> trong hệ Body.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3: ALGORITHM -->
+  <section class="container" id="algorithm">
+    <div class="section-header">
+      <div class="section-kicker">Phần 3 · Kiến trúc Thuật toán</div>
+      <h2>Giải phẫu Factor Graph 3D (Bấm vào từng khối để học)</h2>
+      <p>Đồ thị đặt 1 nút trạng thái 15 ẩn mỗi giây và giải tối ưu phi tuyến thưa bằng Sparse Levenberg-Marquardt trên đa tạp SO(3).</p>
+    </div>
+
+    <!-- Interactive SVG Factor Graph -->
+    <div class="card" style="margin-bottom:1.25rem;">
+      <div class="fg-wrap">
+        <div class="fg-canvas">
+          <svg viewBox="0 0 640 230" width="100%" aria-label="Sơ đồ Factor Graph 3D">
+            <!-- Edges -->
+            <line x1="78" y1="95" x2="150" y2="95" stroke="#64748b" stroke-width="2.5"/>
+            <line x1="210" y1="95" x2="290" y2="95" stroke="#2563eb" stroke-width="3"/>
+            <line x1="350" y1="95" x2="430" y2="95" stroke="#2563eb" stroke-width="3"/>
+            <line x1="490" y1="95" x2="565" y2="95" stroke="#2563eb" stroke-width="3"/>
+            <!-- Bias RW dashed arcs -->
+            <path d="M180 65 Q250 18 320 65" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5,4"/>
+            <path d="M320 65 Q390 18 460 65" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5,4"/>
+            <path d="M460 65 Q530 18 595 65" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5,4"/>
+            <!-- GPS edges -->
+            <line x1="180" y1="125" x2="180" y2="178" stroke="#059669" stroke-width="2.5"/>
+            <line x1="320" y1="125" x2="320" y2="178" stroke="#059669" stroke-width="2.5"/>
+            <line x1="595" y1="125" x2="595" y2="178" stroke="#059669" stroke-width="2.5"/>
+
+            <!-- Prior -->
+            <g class="fg-node" data-fg="prior">
+              <rect x="18" y="75" width="60" height="40" rx="8" fill="#475569"/>
+              <text x="48" y="99" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Prior</text>
+            </g>
+
+            <!-- State Nodes -->
+            <g class="fg-node" data-fg="state">
+              <circle cx="180" cy="95" r="30" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+              <text x="180" y="93" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">x₁</text>
+              <text x="180" y="108" text-anchor="middle" fill="#93c5fd" font-size="9">15-DoF</text>
+            </g>
+            <g class="fg-node" data-fg="state">
+              <circle cx="320" cy="95" r="30" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+              <text x="320" y="93" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">x₂</text>
+              <text x="320" y="108" text-anchor="middle" fill="#93c5fd" font-size="9">15-DoF</text>
+            </g>
+            <g class="fg-node" data-fg="state">
+              <circle cx="460" cy="95" r="30" fill="#334155" stroke="#f59e0b" stroke-width="3" stroke-dasharray="4,3"/>
+              <text x="460" y="93" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">x₃</text>
+              <text x="460" y="108" text-anchor="middle" fill="#fde68a" font-size="9">Outage</text>
+            </g>
+            <g class="fg-node" data-fg="state">
+              <circle cx="595" cy="95" r="30" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+              <text x="595" y="93" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">x₄</text>
+              <text x="595" y="108" text-anchor="middle" fill="#93c5fd" font-size="9">15-DoF</text>
+            </g>
+
+            <!-- IMU Factors -->
+            <g class="fg-node" data-fg="imu">
+              <rect x="225" y="81" width="50" height="28" rx="6" fill="#2563eb"/>
+              <text x="250" y="99" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">IMU</text>
+            </g>
+            <g class="fg-node" data-fg="imu">
+              <rect x="365" y="81" width="50" height="28" rx="6" fill="#2563eb"/>
+              <text x="390" y="99" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">IMU</text>
+            </g>
+            <g class="fg-node" data-fg="imu">
+              <rect x="503" y="81" width="50" height="28" rx="6" fill="#2563eb"/>
+              <text x="528" y="99" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">IMU</text>
+            </g>
+
+            <!-- Bias RW Factor -->
+            <g class="fg-node" data-fg="bias">
+              <rect x="352" y="18" width="76" height="26" rx="6" fill="#7c3aed"/>
+              <text x="390" y="35" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">Bias RW (6)</text>
+            </g>
+
+            <!-- GPS Factors -->
+            <g class="fg-node" data-fg="gps">
+              <rect x="145" y="176" width="70" height="30" rx="7" fill="#059669"/>
+              <text x="180" y="195" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">GPS + ρ</text>
+            </g>
+            <g class="fg-node" data-fg="gps">
+              <rect x="285" y="176" width="70" height="30" rx="7" fill="#059669"/>
+              <text x="320" y="195" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">GPS + ρ</text>
+            </g>
+            <g class="fg-node" data-fg="gps">
+              <rect x="560" y="176" width="70" height="30" rx="7" fill="#059669"/>
+              <text x="595" y="195" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">GPS + ρ</text>
+            </g>
+          </svg>
+          <p style="text-align:center;font-size:0.82rem;color:#64748b;margin-top:0.3rem;">
+            👆 Bấm vào <strong>Prior</strong>, <strong>x₁..x₄</strong>, <strong>IMU</strong>, <strong>Bias RW</strong> hoặc <strong>GPS + ρ</strong> để xem giải thích chi tiết
+          </p>
+        </div>
+        <div class="fg-info" id="fg-info"></div>
+      </div>
+    </div>
+
+    <!-- Interactive Robust Kernel Simulator -->
+    <div class="card">
+      <h3>Thí nghiệm tương tác: Robust Kernel cắt GPS Outlier như thế nào?</h3>
+      <p>Kéo thanh trượt độ lệch GPS từ 0 m (điểm sạch) lên 40 m (outlier nặng) để xem lực kéo của <strong>L₂ thuần</strong> bùng nổ trong khi <strong>Cauchy / DCS</strong> tự đẩy lực kéo về gần 0.</p>
+      <div class="slider-row">
+        <label for="outlier-slider" style="font-weight:700;">Độ lệch GPS:</label>
+        <input id="outlier-slider" type="range" min="0" max="40" step="0.5" value="25" />
+      </div>
+      <div id="kernel-readout" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;"></div>
+      <div id="kernel-plot" style="width:100%;height:300px;"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: INTERACTIVE RESULTS LAB -->
+  <section class="container" id="results">
+    <div class="section-header">
+      <div class="section-kicker">Phần 4 · Phòng thí nghiệm Kết quả</div>
+      <h2>Kết quả thực nghiệm &amp; Ablation Study trên 4 kịch bản S1–S4</h2>
+      <p>Chọn kịch bản để xem quỹ đạo tương tác (có thể zoom/rê chuột), các chỉ số KPI và bộ 4 biểu đồ chi tiết.</p>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn" data-scen="S1_figure8_ideal">S1: Lý tưởng</button>
+      <button class="tab-btn active" data-scen="S2_figure8_consumer">S2: Chuẩn (15s Outage)</button>
+      <button class="tab-btn" data-scen="S3_figure8_tunnel">S3: Hầm dài (30s Outage)</button>
+      <button class="tab-btn" data-scen="S4_figure8_outliers">S4: 10% Outlier</button>
+    </div>
+    <p id="scen-desc" style="color:var(--muted);margin-bottom:1rem;font-weight:500;"></p>
+
+    <div class="kpi-strip" id="scen-kpis"></div>
+
+    <div class="card">
+      <h3>Khám phá Quỹ đạo &amp; Dữ liệu GPS tương tác (Zoom / Pan / Hover)</h3>
+      <div id="live-traj-plot" style="width:100%;height:380px;"></div>
+    </div>
+
+    <div class="plot-grid" id="scen-gallery"></div>
+
+    <!-- Ablation Study -->
+    <div class="card" style="margin-top:2rem;">
+      <h3>Ablation Study: Bóc tách đóng góp từng cải tiến (A0 → A3)</h3>
+      <p style="margin-bottom:1rem;">So sánh 4 cấu hình: <code>A0_Baseline</code> (9 ẩn, L₂), <code>A1_Bias</code> (+Bias 15 ẩn), <code>A2_Robust</code> (chỉ Cauchy, không Bias), và <code>A3_FullAdv</code> (Đầy đủ Bias + Huber→Cauchy + Lever-Arm).</p>
+      <div id="ablation-plotly" style="width:100%;height:360px;"></div>
+
+      <div class="table-wrap" style="margin-top:1.25rem;">
+        <table>
+          <thead>
+            <tr>
+              <th>Kịch bản</th><th>Cấu hình</th><th>RMSE_H (m)</th><th>RMSE_3D (m)</th>
+              <th>Outage (m)</th><th>Vận tốc (m/s)</th><th>Yaw (°)</th><th>Cov 3σ</th><th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="ablation-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Phát hiện quan trọng từ Ablation (A2 vs A3):</strong>
+        Khi <em>chỉ bật Robust Kernel mà tắt ước lượng Bias</em> (<code>A2_Robust</code>), sai số tăng vọt lên 160–208 m.
+        Nguyên nhân: IMU rẻ chưa trừ bias lệch hàng chục mét so với <em>mọi</em> điểm GPS, khiến hàm Cauchy tưởng nhầm cả GPS đúng là outlier và loại bỏ GPS.
+        Khi kết hợp cả hai (<code>A3_FullAdv</code>), ước lượng Bias giữ mô hình động học khớp với GPS tốt, từ đó Robust Kernel tách sạch đúng các điểm outlier (kéo S4 xuống <strong>0.997 m</strong> và đạt <strong>100% phủ 3σ</strong>).
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: RESOURCES & PAPERS -->
+  <section class="container" id="resources">
+    <div class="section-header">
+      <div class="section-kicker">Phần 5 · Học liệu &amp; Thực hành</div>
+      <h2>Hướng dẫn chạy lại trên MATLAB &amp; 5 Bài báo nền tảng</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Chạy nhanh trên MATLAB Online (không cần Toolbox)</h3>
+        <p style="margin-bottom:0.75rem;">Thuật toán hỗ trợ cả bộ dữ liệu có Ground Truth lẫn chế độ Blind Test, tự thích nghi tần số IMU/GPS và có thể chạy trọn bộ Ablation bằng 1 lệnh:</p>
+        <pre class="code-box"><button class="copy-btn">Copy</button><code>cd ins_gps_3d_advanced
+
+% Chạy 1 kịch bản cụ thể
+res = fg_advanced('datasets_test/S2_figure8_consumer');
+
+% Chạy trọn bộ Ablation (A0 -> A3) và lưu 18 file kết quả
+run_ablation('datasets_test');</code></pre>
+      </div>
+
+      <div class="card">
+        <h3>5 Paper nền tảng cho sinh viên tự học</h3>
+        <ul>
+          <li><strong>Wen et al. (2021)</strong> — <em>FGO vs EKF cho GNSS/INS</em> · <a href="https://arxiv.org/abs/2004.10572" target="_blank" rel="noopener">arXiv:2004.10572</a></li>
+          <li><strong>Forster et al. (2017)</strong> — <em>On-Manifold IMU Preintegration trên SO(3)</em> · <a href="https://arxiv.org/abs/1512.02363" target="_blank" rel="noopener">arXiv:1512.02363</a></li>
+          <li><strong>Solà et al. (2018)</strong> — <em>A micro Lie theory for state estimation</em> · <a href="https://arxiv.org/abs/1812.01537" target="_blank" rel="noopener">arXiv:1812.01537</a></li>
+          <li><strong>Dellaert &amp; Kaess (2017)</strong> — <em>Factor Graphs for Robot Perception</em> · <a href="https://doi.org/10.1561/2300000043" target="_blank" rel="noopener">DOI</a></li>
+          <li><strong>Agarwal et al. (2013)</strong> — <em>Dynamic Covariance Scaling (DCS)</em> · IEEE ICRA 2013</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox"><img id="lightbox-img" src="" alt="Phóng to biểu đồ" /></div>
+
+  <footer>
+    <p>Học liệu mở · Đồ án Xử lý Tín hiệu Số — Hợp nhất Cảm biến INS/GPS 3D bằng Factor Graph</p>
+    <p style="margin-top:0.35rem;font-size:0.8rem;">Web tĩnh 100% (HTML/CSS/JS) · Không chứa thông tin cá nhân nhạy cảm · Sẵn sàng triển khai trên GitHub Pages</p>
+  </footer>
+
+  <script src="assets/data/web_data.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
