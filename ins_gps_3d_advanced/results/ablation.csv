@@ -1,0 +1,17 @@
+scenario,config,rmse_horiz_m,rmse_3d_m,rmse_outage_m,rmse_vel_ms,rmse_yaw_deg,cov3sigma_pct,runtime_s
+S1_figure8_ideal,A0_Baseline,0.0031,0.0032,NaN,0.0001,0.0001,100.00,0.676
+S1_figure8_ideal,A1_Bias,0.2121,0.2137,NaN,0.0043,0.0001,100.00,0.708
+S1_figure8_ideal,A2_Robust,0.4291,1.0312,NaN,0.0235,0.0897,100.00,1.405
+S1_figure8_ideal,A3_FullAdv,0.8034,0.9794,NaN,0.0708,0.2046,100.00,1.971
+S2_figure8_consumer,A0_Baseline,28.9092,87.0503,33.6380,5.4751,15.9003,0.00,2.042
+S2_figure8_consumer,A1_Bias,1.5144,1.8207,2.1132,0.1780,0.4312,84.30,3.060
+S2_figure8_consumer,A2_Robust,174.9937,646.7472,163.4736,17.3347,14.9311,7.44,2.366
+S2_figure8_consumer,A3_FullAdv,1.1938,1.3930,2.0407,0.1386,0.4791,100.00,3.348
+S3_figure8_tunnel,A0_Baseline,42.8864,100.5116,73.7334,5.9453,18.1808,0.00,1.970
+S3_figure8_tunnel,A1_Bias,1.7895,2.2692,2.4077,0.2041,0.4471,83.47,4.022
+S3_figure8_tunnel,A2_Robust,160.8297,647.7950,169.8308,17.1842,16.4142,20.66,2.259
+S3_figure8_tunnel,A3_FullAdv,1.9773,2.2574,3.4180,0.1538,0.8011,100.00,3.595
+S4_figure8_outliers,A0_Baseline,26.7600,78.3318,NaN,5.2488,18.3601,0.00,1.992
+S4_figure8_outliers,A1_Bias,1.9451,2.2019,NaN,0.2678,1.5936,60.33,2.994
+S4_figure8_outliers,A2_Robust,208.0253,652.8287,NaN,17.5590,11.5331,5.79,2.435
+S4_figure8_outliers,A3_FullAdv,0.9970,1.2619,NaN,0.1219,0.4656,100.00,3.460

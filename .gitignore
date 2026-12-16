@@ -32,3 +32,6 @@ artifacts/**/*.mat
 
 # Team dataset: dataset.mat is required by ins_gps_3d/fg_simple.m
 !data/advanced/**/dataset.mat
+
+# Local test datasets for Advanced algorithm (do not commit)
+ins_gps_3d_advanced/datasets_test/
