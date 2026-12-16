@@ -251,7 +251,10 @@ if opts.saveOutputs
 end
 
 if opts.makePlots
-  plot_adv_results(folder, opts.saveTag, cfg, tN, X, eulFG, gt, nodeIdx, ...
+  pDir = opts.plotDir;
+  if isempty(pDir), pDir = folder; end
+  if ~exist(pDir, 'dir'), mkdir(pDir); end
+  plot_adv_results(pDir, opts.saveTag, cfg, tN, X, eulFG, gt, nodeIdx, ...
                    tG, zG, nav, eFG, eGPS, inOut, sigmaH, baTrue, bgTrue);
 end
 end
@@ -763,7 +766,10 @@ figs = [f1 f2 f3 f4];
 nm   = {'_map', '_error', '_bias', '_attitude'};
 for i = 1:numel(figs)
   try
-    saveas(figs(i), fullfile(folder, [tag nm{i} '.png']));
+    drawnow;
+    outPng = fullfile(folder, [tag nm{i} '.png']);
+    print(figs(i), outPng, '-dpng', '-r150');
+    close(figs(i));
   catch err
     warning('Không lưu được %s: %s', [tag nm{i}], err.message);
   end

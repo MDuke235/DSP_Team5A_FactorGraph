@@ -61,7 +61,8 @@ for s = 1:nS
     o.makePlots   = strcmp(cfgName, 'A3_FullAdv');
     o.saveOutputs = strcmp(cfgName, 'A3_FullAdv');
     o.verbose     = false;
-    o.saveTag     = 'fg_advanced';
+    o.saveTag     = scenarios{s};
+    o.plotDir     = 'results';
 
     res = fg_advanced(folder, o);
     rmseMat(s, c) = res.rmse.fg(1);
@@ -94,10 +95,11 @@ try
   ylabel('RMSE vị trí ngang [m]');
   title('Ablation Study: A0 (Baseline) vs A1 (+Bias) vs A2 (+Robust) vs A3 (Full Advanced)');
   legend({'A0: Baseline', 'A1: +Bias', 'A2: +Robust', 'A3: Full Advanced'}, 'Location', 'northwest');
-  saveas(f, fullfile('results', 'ablation.png'));
+  drawnow;
+  print(f, fullfile('results', 'ablation.png'), '-dpng', '-r150');
   close(f);
 catch err
   warning('Không vẽ được ablation.png: %s', err.message);
 end
-fprintf('==> Đã lưu results/ablation.csv và results/ablation.png\n');
+fprintf('==> Đã lưu trọn bộ ablation.csv, ablation.png và 16 ảnh S1..S4 vào results/\n');
 end

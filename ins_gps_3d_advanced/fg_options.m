@@ -46,6 +46,7 @@ opts.tolRel            = 1e-6;         % ngưỡng dừng tương đối
 
 % --- Đầu ra ---
 opts.saveTag           = 'fg_advanced'; % tiền tố tên file kết quả (.csv, .png)
+opts.plotDir           = '';            % thư mục lưu ảnh (rỗng = lưu ngay trong folder dataset)
 opts.saveOutputs       = true;          % có lưu file .csv vào thư mục dataset không
 opts.makePlots         = true;          % có vẽ và lưu hình không
 opts.verbose           = true;          % in kết quả ra Command Window
