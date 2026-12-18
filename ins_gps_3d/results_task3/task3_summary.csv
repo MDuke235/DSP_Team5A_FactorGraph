@@ -1,0 +1,5 @@
+scenario,rmseH_gpsOnly,rmseH_imuOnly,rmseH_fg,rmseU_fg,rmse3D_fg,maxH_fg,rmseH_withGPS,rmseH_outage,maxH_outage,driftRate_mps,predDrift_m,eH_outlierNodes,eH_normalNodes,rmseVel,rmseRoll_deg,rmsePitch_deg,rmseYaw_deg,altRange_m,runtime_s
+S1_figure8_ideal,2.3372,0.0031,0.0031,0.0007,0.0032,0.0078,0.0031,NaN,NaN,NaN,NaN,NaN,NaN,0.0001,0.0000,0.0000,0.0001,0.00,0.48
+S2_figure8_consumer,5.3709,1627.7134,28.9093,82.1100,87.0505,51.0436,28.1190,33.6384,48.5790,1.8122,29.8373,25.2765,26.3066,5.4751,1.6539,2.3654,15.9003,0.00,1.25
+S3_figure8_tunnel,5.7277,1627.7134,42.8866,90.9031,100.5118,95.7456,24.4980,73.7339,95.7456,0.8863,119.1257,27.5796,22.6223,5.9453,1.7194,2.3962,18.1807,0.00,1.19
+S4_figure8_outliers,8.4425,1627.7134,26.7601,73.6193,78.3320,43.7428,26.7601,NaN,NaN,NaN,NaN,27.7492,24.4572,5.2488,1.6320,2.3588,18.3601,0.00,1.27
