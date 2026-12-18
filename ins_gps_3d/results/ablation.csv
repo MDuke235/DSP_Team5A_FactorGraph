@@ -1,0 +1,29 @@
+kich_ban,phuong_phap,rmse_ngang_m,rmse_3d_m,max_ngang_m,rmse_ngang_mat_gps_m
+S1_figure8_ideal,Baseline,0.0031,0.0032,0.0078,NaN
+S1_figure8_ideal,+ Bias,0.7081,1.1692,1.8380,NaN
+S1_figure8_ideal,+ Vận tốc GPS,0.3924,0.8798,0.7105,NaN
+S1_figure8_ideal,+ Lever arm,0.4224,0.5974,0.6910,NaN
+S1_figure8_ideal,+ Cauchy,0.4285,0.5900,0.6919,NaN
+S1_figure8_ideal,+ Nhiễu tương quan,0.4294,0.5330,0.5697,NaN
+S1_figure8_ideal,Bản cuối (tự khởi tạo),0.4294,0.5330,0.5696,NaN
+S2_figure8_consumer,Baseline,28.9093,87.0505,51.0436,33.6384
+S2_figure8_consumer,+ Bias,1.5895,1.9178,3.2925,1.7326
+S2_figure8_consumer,+ Vận tốc GPS,0.5336,0.8764,0.9440,0.4191
+S2_figure8_consumer,+ Lever arm,0.5223,0.6272,0.9165,0.4353
+S2_figure8_consumer,+ Cauchy,0.5413,0.6321,1.1253,0.4928
+S2_figure8_consumer,+ Nhiễu tương quan,0.5721,0.6526,0.8844,0.5492
+S2_figure8_consumer,Bản cuối (tự khởi tạo),0.5741,0.6548,0.8902,0.5514
+S3_figure8_tunnel,Baseline,42.8866,100.5118,95.7456,73.7339
+S3_figure8_tunnel,+ Bias,2.3668,2.8679,5.7945,3.7555
+S3_figure8_tunnel,+ Vận tốc GPS,0.6222,1.1605,1.1922,0.7944
+S3_figure8_tunnel,+ Lever arm,0.6038,0.8732,1.1117,0.7505
+S3_figure8_tunnel,+ Cauchy,0.6231,0.8865,1.4283,0.7583
+S3_figure8_tunnel,+ Nhiễu tương quan,0.6335,0.7143,1.1872,0.7188
+S3_figure8_tunnel,Bản cuối (tự khởi tạo),0.6340,0.7136,1.1861,0.7137
+S4_figure8_outliers,Baseline,26.7601,78.3320,43.7428,NaN
+S4_figure8_outliers,+ Bias,2.1483,2.4452,3.4033,NaN
+S4_figure8_outliers,+ Vận tốc GPS,0.8829,1.1792,1.5936,NaN
+S4_figure8_outliers,+ Lever arm,0.9141,1.0070,1.6111,NaN
+S4_figure8_outliers,+ Cauchy,0.5576,0.7526,1.1143,NaN
+S4_figure8_outliers,+ Nhiễu tương quan,0.5349,0.6168,0.7828,NaN
+S4_figure8_outliers,Bản cuối (tự khởi tạo),0.5383,0.6199,0.7875,NaN

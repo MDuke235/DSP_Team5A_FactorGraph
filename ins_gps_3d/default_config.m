@@ -34,15 +34,16 @@ cfg.imuGrade = 'consumer';  % 'ideal' | 'consumer' | 'tactical'
 cfg.gps.fs          = 1;        % tần số GPS [Hz]
 cfg.gps.sigmaH      = 1.5;      % nhiễu trắng ngang [m]
 cfg.gps.sigmaV      = 3.0;      % nhiễu trắng dọc [m]
-cfg.gps.corrSigmaH  = 0;        % (baseline) bỏ nhiễu tương quan ngang
-cfg.gps.corrSigmaV  = 0;        % (baseline) bỏ nhiễu tương quan dọc
-cfg.gps.corrTau     = 30;       % thời gian tương quan [s] (giữ >0 tránh chia 0)
+cfg.gps.corrSigmaH  = 1.0;      % nhiễu có tương quan ngang [m]
+cfg.gps.corrSigmaV  = 2.0;      % nhiễu có tương quan dọc [m]
+cfg.gps.corrTau     = 30;       % thời gian tương quan [s]
 cfg.gps.sigmaVel    = 0.1;      % nhiễu vận tốc [m/s]
 cfg.gps.outlierProb = 0.03;     % xác suất một mẫu bị nhảy bậy
 cfg.gps.outlierMin  = 15;       % độ lệch outlier nhỏ nhất [m]
 cfg.gps.outlierMax  = 40;       % độ lệch outlier lớn nhất [m]
-cfg.gps.leverArm    = [0 0 0];  % (baseline) bỏ lệch ăng-ten (lever arm)
+cfg.gps.leverArm    = [0.3 0 0.5];  % ăng-ten lệch so với IMU, hệ body [m]
 cfg.gps.outages     = [40 55];  % các khoảng mất sóng [bắt đầu kết thúc; ...] [s]
+cfg.gps.timeOffset  = 0;        % trễ đồng bộ thời gian GPS [s]
 
 % ---------- Phần 4: tọa độ & xuất file ----------
 cfg.lla0      = [21.0049 105.8433 20];  % gốc ENU (vĩ độ, kinh độ, độ cao)

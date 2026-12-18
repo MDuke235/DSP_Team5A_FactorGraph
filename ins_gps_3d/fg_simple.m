@@ -100,7 +100,8 @@ if opts.verbose, fprintf('Hội tụ sau %d vòng cuối. Tổng phạt J = %.1f
 %% ========== 7) CHẤM ĐIỂM ==========
 pT   = gt.p(nodeIdx,:);
 eFG  = X.p - pT;
-eGPS = zG - gt.p(round(tG*fs)+1,:);
+idxGps = min(max(round(tG*fs)+1, 1), size(gt.p,1));
+eGPS = zG - gt.p(idxGps,:);
 nav  = ins_integrate(tI, acc, gyr, X0.p', X0.v', X0.R);
 eIMU = nav.pos(nodeIdx,:) - pT;
 rmsH = @(e) sqrt(mean(sum(e(:,1:2).^2, 2)));
