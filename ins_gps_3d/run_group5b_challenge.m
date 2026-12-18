@@ -1,29 +1,35 @@
-%% =========================================================================
-%  THỬ NGHIỆM THUẬT TOÁN TEAM-5A TRÊN BỘ DỮ LIỆU CHALLENGE CỦA NHÓM 5B
+function run_group5b_challenge(root5b)
+% =========================================================================
+%  THỬ NGHIỆM THUẬT TOÁN TEAM-5A TRÊN BỘ CHALLENGE CỦA NHÓM 5B
 % =========================================================================
 %  Chạy từ thư mục ins_gps_3d/:
 %    >> run_group5b_challenge
+%    >> run_group5b_challenge('duong/dan/toi/Group5B/data/advanced')
 %
-%  So sánh thuật toán fg_fusion.m (đã nâng cấp đọc được định dạng CSV +
-%  metadata.json của nhóm 5B và tự bù gps_time_offset_s) trên 4 kịch bản
-%  challenge trong ../data/tests/group5b/:
-%    1) nominal_3d     2) gps_outage     3) gps_outliers     4) full_challenge
-%
-%  Chạy 2 chế độ:
-%    - Fair-Prior : dùng trạng thái đầu từ gt(1,:) giống giao thức chấm điểm
-%                   của nhóm 5B (advanced_factor_graph.py) để so công bằng.
-%    - Blind-Init : KHÔNG đọc ground_truth.csv khi giải (x0 = []).
+%  Nếu chưa có sẵn dữ liệu Nhóm 5B tại ../tmp/Group5B_FactorGraph, script sẽ
+%  tự clone repo công khai của Nhóm 5B vào thư mục tạm ../tmp/ (đã gitignore,
+%  không lưu chép dữ liệu của nhóm bạn vào repo Team-5A).
 % =========================================================================
-clear; clc; close all;
+if nargin < 1 || isempty(root5b)
+  repo5b = fullfile('..', 'tmp', 'Group5B_FactorGraph');
+  root5b = fullfile(repo5b, 'data', 'advanced');
+  if ~exist(root5b, 'dir')
+    if ~exist(fullfile('..', 'tmp'), 'dir'), mkdir(fullfile('..', 'tmp')); end
+    fprintf('Đang tải dữ liệu challenge từ repo Nhóm 5B vào %s ...\n', repo5b);
+    [st, msg] = system(sprintf('git clone --depth 1 https://github.com/gliderest/Group5B_FactorGraph.git "%s"', repo5b));
+    if st ~= 0
+      error('Không tải được repo Nhóm 5B: %s\nHãy tải thủ công rồi truyền đường dẫn vào run_group5b_challenge(root5b).', msg);
+    end
+  end
+end
 
-root5b = fullfile('..', 'data', 'tests', 'group5b');
 scen5b = {'nominal_3d', 'gps_outage', 'gps_outliers', 'full_challenge'};
 ref5b  = [0.672, 1.667, 1.186, 4.987];   % Pos 3D RMSE công bố trong artifacts của nhóm 5B
 if ~exist('results', 'dir'), mkdir('results'); end
 
 nS = numel(scen5b);
 rmse3_fair  = zeros(nS,1);  max3_fair  = zeros(nS,1);  rmseH_fair = zeros(nS,1);  out3_fair = nan(nS,1);
-rmse3_blind = zeros(nS,1);  max3_blind = zeros(nS,1);  rmseH_blind = zeros(nS,1);
+rmse3_blind = zeros(nS,1);  max3_blind = zeros(nS,1);
 rmse3_gps   = zeros(nS,1);  tSolve_s   = zeros(nS,1);
 
 fprintf('=================================================================================================\n');
@@ -42,7 +48,6 @@ for s = 1:nS
   M  = dlmread(fG, ',', 1, 0);
   cfg = jsondecode(fileread(fC));
 
-  % Sai số Raw GPS tham chiếu theo nearest ground truth
   idxG = zeros(size(M,1), 1);
   tOff = 0;
   if isfield(cfg, 'gps_time_offset_s'), tOff = cfg.gps_time_offset_s; end
@@ -52,8 +57,6 @@ for s = 1:nS
   eGps = M(:,2:4) - G(idxG, 2:4);
   rmse3_gps(s) = sqrt(mean(sum(eGps.^2, 2)));
 
-  % Xây dựng x0 từ ground_truth(1,:) để đối chiếu công bằng với code nhóm 5B
-  % (Nếu custom_equation có cột v/eul = 0 thì suy vận tốc đầu từ sai phân vị trí)
   v0 = G(1,5:7)';
   eul0 = G(1,8:10);
   if norm(v0) < 1e-6 && norm(G(2,2:4) - G(1,2:4)) > 1e-4
@@ -62,9 +65,9 @@ for s = 1:nS
   end
   x0 = struct('R', Frames.euler2rotm(eul0(1), eul0(2), eul0(3)), 'p', G(1,2:4)', 'v', v0);
 
-  % 1) Fair-Prior
+  % 1) Fair-Prior (cùng điều kiện đầu với đánh giá của Nhóm 5B)
   tic;
-  estF = fg_fusion(fI, fG, fC, struct('x0', x0, 'outFile', fullfile(d, 'est_team5a.csv')));
+  estF = fg_fusion(fI, fG, fC, struct('x0', x0, 'outFile', fullfile('results', ['group5b_' scen5b{s} '_est.csv'])));
   tSolve_s(s) = toc;
   eF = estF.p - G(:,2:4);
   e3F = sqrt(sum(eF.^2, 2));
@@ -88,10 +91,8 @@ for s = 1:nS
   estB = fg_fusion(fI, fG, fC, struct());
   eB = estB.p - G(:,2:4);
   e3B = sqrt(sum(eB.^2, 2));
-  eHB = sqrt(sum(eB(:,1:2).^2, 2));
   rmse3_blind(s) = sqrt(mean(e3B.^2));
   max3_blind(s)  = max(e3B);
-  rmseH_blind(s) = sqrt(mean(eHB.^2));
 
   fprintf('%-15s | %7.3fm | %10.3fm | %10.3fm | %10.3fm | %10.3fm | %6.2fs\n', ...
     scen5b{s}, ref5b(s), rmse3_fair(s), rmseH_fair(s), max3_fair(s), rmse3_blind(s), tSolve_s(s));
@@ -106,3 +107,4 @@ for s = 1:nS
 end
 fclose(fid);
 fprintf('Da luu bang ket qua vao ins_gps_3d/results/group5b_benchmark.csv\n');
+end

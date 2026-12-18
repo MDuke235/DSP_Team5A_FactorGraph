@@ -35,7 +35,7 @@ Gia tốc kế đo lực riêng $\tilde{\mathbf{f}}_b = R_{wb}^T(\mathbf{a}_w - 
 
 ---
 
-## 3. Bộ 4 kịch bản chuẩn (`data/advanced/`, seed `2026`, dài `120 s`)
+### 3.1. Bộ 4 kịch bản chuẩn (`data/advanced/`, seed `2026`, dài `120 s`)
 
 | Kịch bản | IMU | Số mẫu IMU / GPS | Mất sóng GPS (Outage) | Outliers | Mục đích thử thách |
 |---|---|---|---|---|---|
@@ -45,6 +45,12 @@ Gia tốc kế đo lực riêng $\tilde{\mathbf{f}}_b = R_{wb}^T(\mathbf{a}_w - 
 | **`S4_figure8_outliers`** | `consumer` | 12,001 / 121 | Không (0 s) | 12 mẫu (`16.6–40.3 m`) | Mật độ outlier ~10% — đánh gục thuật toán không có Robust Kernel |
 
 Ngoài 4 kịch bản chính, hàm `generate_scenario_suite.m` còn mở rộng bộ Monte Carlo với 10 bộ seed (`201–210`) cho mỗi kịch bản `S2, S3, S4` (tổng 30 lượt thử).
+
+### 3.2. Bộ Challenge nâng cao của Team-5A (`C1_hill_tunnel_sync`, tham khảo hướng thử thách Nhóm 5B)
+Tiếp thu các điểm thử thách thực tế từ bộ dữ liệu của Nhóm 5B (động học thay đổi độ cao 3D mạnh, GPS 2 Hz kèm trễ đồng bộ thời gian, và nhiều khoảng mất sóng), Team-5A bổ sung trường `cfg.gps.timeOffset` vào bộ sinh (`default_config.m`, `gps_generate.m`) và tạo thêm kịch bản Challenge tổng hợp **`data/challenge/C1_hill_tunnel_sync/`** (`seed = 202605`, dài `120 s`):
+- **Quỹ đạo 3D dốc đồi:** Hình số 8 kết hợp biên độ độ cao `hillHeight = 20 m` (pitch/roll thay đổi liên tục).
+- **Lệch đồng bộ thời gian & tần số GPS:** GPS phát ở **`2 Hz`** và trễ đồng hồ **`timeOffset = 0.03 s`** (các thuật toán khớp thời gian cứng hoặc bỏ qua trễ sẽ rơi toàn bộ mẫu GPS).
+- **Mất sóng kép + Outlier dày:** 2 khoảng mất GPS liên tiếp (`30–50 s` và `75–95 s`, tổng `40 s`), mật độ outlier **`8%`** (`15–40 m`), lever arm 3 trục `[0.35, -0.12, 0.50] m`, kết hợp IMU `consumer` 6 thành phần sai số và nhiễu GPS tương quan AR-1.
 
 ---
 
@@ -63,7 +69,8 @@ Hàm kiểm định kiểm tra tự động **10 tiêu chí `[0a]–[5c]`** trư
 ## 5. Hướng dẫn sử dụng & Cấu trúc lưu trữ
 ```matlab
 cd ins_gps_3d
-generate_group_data          % Sinh lại đủ S1..S4 (seed 2026) và chạy check_dataset tự động
+generate_group_data          % Sinh S1..S4 (seed 2026) và chạy check_dataset tự động
+generate_challenge_data      % Sinh C1_hill_tunnel_sync vào data/challenge/ và benchmark
 ```
 Mỗi thư mục `data/advanced/S*/` gồm:
 - **Đầu vào cho thuật toán:** `imu.csv`, `gps.csv`, `config.json`.

@@ -72,9 +72,12 @@ if ~isempty(gps.t)
   fprintf('     Số mẫu GPS: %d, outlier: %d, mất sóng: %d s\n', numel(gps.t), sum(gps.isOutlier), ...
           round(sum(diff(cfg.gps.outages,1,2))));
 
+  tOff = 0;
+  if isfield(cfg.gps, 'timeOffset'), tOff = cfg.gps.timeOffset; end
   inOutage = false(numel(gps.t), 1);
   for j = 1:size(cfg.gps.outages, 1)
-    inOutage = inOutage | (gps.t >= cfg.gps.outages(j,1) & gps.t <= cfg.gps.outages(j,2));
+    tg = gps.t - tOff;
+    inOutage = inOutage | (tg >= cfg.gps.outages(j,1) & tg <= cfg.gps.outages(j,2));
   end
   report('[5b] Không có mẫu GPS lọt vào khoảng mất sóng', sum(inOutage), 'mẫu', ~any(inOutage));
   if any(gps.isOutlier)

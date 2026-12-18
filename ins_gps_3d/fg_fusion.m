@@ -48,6 +48,12 @@ tG  = gpsM(:,1);
 
 if isTeam5A
   prm = imu_params(cfg.imuGrade);         % chỉ dùng mức nhiễu, KHÔNG dùng prm.*.bias
+  if isfield(cfg.gps, 'timeOffset')
+    tG = tG - cfg.gps.timeOffset;         % bù độ lệch đồng bộ thời gian GPS (nếu có)
+  end
+  if isfield(cfg.gps, 'fs') && cfg.gps.fs > 0
+    opts.nodeRate = cfg.gps.fs;           % khớp tần số nút theo GPS
+  end
   zP  = Frames.lla2enu(gpsM(:,2:4), reshape(cfg.lla0, 1, 3));
   zV  = gpsM(:,8:10);
 else

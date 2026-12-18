@@ -53,8 +53,15 @@ Mỗi cải tiến được điều khiển độc lập qua cờ bật/tắt tr
 
 ---
 
-## 5. Thử nghiệm chéo trên bộ Challenge của Nhóm 5B (`data/tests/group5b/`)
-Thuật toán `fg_fusion.m` (đã nâng cấp tương thích) được cấu hình thử nghiệm trực tiếp trên cả 4 bộ dữ liệu 3D challenge của Nhóm 5B (`nominal_3d`, `gps_outage`, `gps_outliers`, `full_challenge` — tần số GPS `2 Hz`, có lệch đồng bộ `0.02–0.03 s`, lever arm 3D, mất sóng kép và outlier) qua script `run_group5b_challenge.m`:
+## 5. Thử nghiệm trên Challenge Team-5A & bộ Challenge của Nhóm 5B
+
+1. **Trên bộ Challenge tự sinh của Team-5A (`data/challenge/C1_hill_tunnel_sync/`, script `generate_challenge_data`):**
+   - Kiểm tra đồng thời leo dốc 3D (`±20 m`), GPS `2 Hz` trễ `0.03 s`, 2 đoạn mất sóng 20 s và 8% outlier:
+   - **Baseline (`fg_simple.m`):** *(Chờ xác nhận kết quả chạy MATLAB Online)*
+   - **Team-5A (`fg_fusion.m`):** *(Chờ xác nhận kết quả chạy MATLAB Online)*
+
+2. **Thử nghiệm chéo trực tiếp trên bộ Challenge của Nhóm 5B (`run_group5b_challenge`):**
+   Script tự động tải dữ liệu challenge công khai của Nhóm 5B vào thư mục tạm `tmp/` (đã `.gitignore`, không sao chép vào repo Team-5A) và chạy kiểm chứng cả 4 kịch bản (`nominal_3d`, `gps_outage`, `gps_outliers`, `full_challenge`):
 
 | Kịch bản (Nhóm 5B) | Pos 3D RMSE (Code Nhóm 5B) | Team-5A Fair-Prior (3D RMSE / Max) | Team-5A Blind-Init (3D RMSE) |
 |---|---|---|---|
@@ -63,4 +70,4 @@ Thuật toán `fg_fusion.m` (đã nâng cấp tương thích) được cấu hì
 | `gps_outliers` (nhiều outlier 20 m) | `1.186 m` | *(Chờ xác nhận kết quả chạy MATLAB Online)* | *(Chờ chạy MATLAB Online)* |
 | `full_challenge` (quỹ đạo tự do + lag 0.03 s + outage + outliers) | `4.987 m` | *(Chờ xác nhận kết quả chạy MATLAB Online)* | *(Chờ chạy MATLAB Online)* |
 
-*(Lưu ý: Do môi trường tạo mã không cài MATLAB, bảng số liệu mục 5 sẽ được điền chính xác sau bước chạy `run_group5b_challenge` trên MATLAB Online trước khi gắn tag final `final-2026-12-18`.)*
+*(Lưu ý: Do môi trường phát triển không cài MATLAB, các bảng số liệu mục 5 sẽ được điền chính xác sau bước chạy `generate_challenge_data` và `run_group5b_challenge` trên MATLAB Online trước khi gắn tag final `final-2026-12-18`.)*
