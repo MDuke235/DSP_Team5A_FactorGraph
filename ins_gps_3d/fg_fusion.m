@@ -36,64 +36,124 @@ if nargin < 4, opts = struct(); end
 opts = fg_options(opts);
 g = [0; 0; -9.81];
 
-%% ---------- 1) Đọc dữ liệu ----------
+%% ---------- 1) Đọc dữ liệu (hỗ trợ cả Team-5A và định dạng nhóm khác / 5B) ----------
 imuM = dlmread(imu_file, ',', 1, 0);
 gpsM = dlmread(gps_file, ',', 1, 0);
 cfg  = jsondecode(fileread(config_file));
-prm  = imu_params(cfg.imuGrade);          % chỉ dùng mức nhiễu, KHÔNG dùng prm.*.bias
+isTeam5A = isfield(cfg, 'imuGrade') && isfield(cfg, 'gps');
 
 tI  = imuM(:,1);  acc = imuM(:,2:4);  gyr = imuM(:,5:7);
 fs  = round(1/median(diff(tI)));  dt = 1/fs;
 tG  = gpsM(:,1);
-zP  = Frames.lla2enu(gpsM(:,2:4), reshape(cfg.lla0, 1, 3));
-zV  = gpsM(:,8:10);
 
-%% ---------- 2) Nút: mỗi giây một nút ----------
-step    = round(fs/opts.nodeRate);
+if isTeam5A
+  prm = imu_params(cfg.imuGrade);         % chỉ dùng mức nhiễu, KHÔNG dùng prm.*.bias
+  zP  = Frames.lla2enu(gpsM(:,2:4), reshape(cfg.lla0, 1, 3));
+  zV  = gpsM(:,8:10);
+else
+  if isfield(cfg, 'gps_time_offset_s')
+    tG = tG - cfg.gps_time_offset_s;      % bù độ lệch đồng bộ thời gian GPS (nếu có)
+  end
+  if isfield(cfg, 'gps_hz') && cfg.gps_hz > 0
+    opts.nodeRate = cfg.gps_hz;           % tự khớp tần số nút theo GPS (vd 2 Hz với 5B)
+  end
+  zP = gpsM(:,2:4);                       % dữ liệu nhóm 5B đã ở hệ ENU [x, y, z]
+  if size(gpsM,2) >= 10
+    zV = gpsM(:,8:10);
+  else
+    zV = zeros(size(zP));
+    opts.useVel = false;                  % dataset không có đo vận tốc GPS
+  end
+end
+
+%% ---------- 2) Nút: theo nodeRate (1 Hz Team-5A hoặc gps_hz với nhóm khác) ----------
+step    = max(1, round(fs/opts.nodeRate));
 nodeIdx = (1:step:numel(tI))';
 K       = numel(nodeIdx);
 tN      = tI(nodeIdx);
 gNode   = zeros(numel(tG),1);
 for i = 1:numel(tG)
   [d, k] = min(abs(tN - tG(i)));
-  if d < 0.5*dt, gNode(i) = k; end
+  if d <= max(0.51*dt, 0.02), gNode(i) = k; end
 end
 ok = gNode > 0;
-zP = zP(ok,:);  zV = zV(ok,:);  gNode = gNode(ok);
+zP = zP(ok,:);  zV = zV(ok,:);  gNode = gNode(ok);  tG_ok = tG(ok);
 
 %% ---------- 3) Trạng thái đầu + bias con quay lúc đứng yên ----------
-nStill = round(opts.tStill*fs);
-bg0 = zeros(3,1);
-if opts.useBias, bg0 = mean(gyr(1:nStill,:), 1)'; end
-if isempty(opts.x0)
-  [x0, sigR] = init_from_data(acc, gyr, bg0, tI, nodeIdx(gNode), zV, nStill);
+sigP0 = [0.1 0.1 0.1];
+sigV0 = [0.05 0.05 0.05];
+sigBg0 = opts.sigBg0;
+sigBa0 = opts.sigBa0;
+
+if isTeam5A
+  nStill = round(opts.tStill*fs);
+  bg0 = zeros(3,1);
+  if opts.useBias, bg0 = mean(gyr(1:nStill,:), 1)'; end
+  if isempty(opts.x0)
+    [x0, sigR] = init_from_data(acc, gyr, bg0, tI, nodeIdx(gNode), zV, nStill);
+  else
+    x0 = opts.x0;  sigR = deg2rad([1 1 2]);          % giống baseline
+  end
 else
-  x0 = opts.x0;  sigR = deg2rad([1 1 2]);          % giống baseline
+  bg0 = zeros(3,1);                                  % nhóm 5B không đứng yên đầu hành trình
+  sigBg0 = max(opts.sigBg0, 0.05);
+  sigBa0 = max(opts.sigBa0, 0.5);
+  if isempty(opts.x0)
+    [x0, sigR, sigP0, sigV0] = init_external_data(zP, tG_ok);
+  else
+    x0 = opts.x0;
+    sigR  = [0.05 0.05 0.05];
+    sigP0 = [0.3  0.3  0.3];
+    sigV0 = [0.2  0.2  0.2];
+  end
 end
+if ~isempty(opts.sigR0), sigR  = reshape(opts.sigR0, 1, 3); end
+if ~isempty(opts.sigP0), sigP0 = reshape(opts.sigP0, 1, 3); end
+if ~isempty(opts.sigV0), sigV0 = reshape(opts.sigV0, 1, 3); end
 
 %% ---------- 4) Độ tin cậy ----------
-sAcc = max(prm.acc.noiseDensity(1),  1e-4) / sqrt(dt);
-sGyr = max(prm.gyro.noiseDensity(1), 1e-6) / sqrt(dt);
-T    = 1/opts.nodeRate;
-% Bias thay đổi giữa 2 nút: random walk + bias instability, nhân hệ số rwScale
-% vì sai hệ số tỉ lệ và lệch trục (không mô hình hóa) trông giống bias thay đổi.
-qA = max(opts.rwScaleAcc *drift_rate(prm.acc),  1e-5) * sqrt(T);
-qG = max(opts.rwScaleGyro*drift_rate(prm.gyro), 1e-7) * sqrt(T);
+T = 1/opts.nodeRate;
+if isTeam5A
+  sAcc = max(prm.acc.noiseDensity(1),  1e-4) / sqrt(dt);
+  sGyr = max(prm.gyro.noiseDensity(1), 1e-6) / sqrt(dt);
+  % Bias thay đổi giữa 2 nút: random walk + bias instability, nhân hệ số rwScale
+  % vì sai hệ số tỉ lệ và lệch trục (không mô hình hóa) trông giống bias thay đổi.
+  qA = max(opts.rwScaleAcc *drift_rate(prm.acc),  1e-5) * sqrt(T);
+  qG = max(opts.rwScaleGyro*drift_rate(prm.gyro), 1e-7) * sqrt(T);
 
-sW = max([cfg.gps.sigmaH     cfg.gps.sigmaH     cfg.gps.sigmaV],     0.05);
-sC = max([cfg.gps.corrSigmaH cfg.gps.corrSigmaH cfg.gps.corrSigmaV], 0.01);
-if ~opts.useCorr, sW = sqrt(sW.^2 + sC.^2); end    % gộp hai loại nhiễu, như baseline
-phi = exp(-T/cfg.gps.corrTau);
+  sW = max([cfg.gps.sigmaH     cfg.gps.sigmaH     cfg.gps.sigmaV],     0.05);
+  sC = max([cfg.gps.corrSigmaH cfg.gps.corrSigmaH cfg.gps.corrSigmaV], 0.01);
+  if ~opts.useCorr, sW = sqrt(sW.^2 + sC.^2); end    % gộp hai loại nhiễu, như baseline
+  phi = exp(-T/cfg.gps.corrTau);
+  sVel = max(cfg.gps.sigmaVel, 0.02);
+  leverCfg = reshape(cfg.gps.leverArm, 3, 1);
+else
+  sAcc = max(cfg.accel_noise_std, 1e-4);             % std từng mẫu m/s^2
+  sGyr = max(cfg.gyro_noise_std,  1e-6);             % std từng mẫu rad/s
+  qA   = max(cfg.accel_bias_rw_std, 1e-5) * sqrt(T);
+  qG   = max(cfg.gyro_bias_rw_std,  1e-7) * sqrt(T);
+
+  sW = max(reshape(cfg.gps_noise_std, 1, 3), 0.05);
+  sC = [0.01 0.01 0.01];
+  phi = 0.5;
+  opts.useCorr = false;                              % nhóm 5B dùng nhiễu GPS trắng
+  sVel = 0.2;
+  if isfield(cfg, 'lever_arm_b')
+    leverCfg = reshape(cfg.lever_arm_b, 3, 1);
+  else
+    leverCfg = zeros(3,1);
+  end
+end
 
 f.g = g;  f.phi = phi;  f.x0 = x0;  f.bg0 = bg0;
-f.Wprior = 1./[sigR, 0.1*[1 1 1], 0.05*[1 1 1], ...
-               opts.sigBg0*[1 1 1], opts.sigBa0*[1 1 1], sC]';
+f.Wprior = 1./[sigR, sigP0, sigV0, ...
+               sigBg0*[1 1 1], sigBa0*[1 1 1], sC]';
 f.Wbias  = 1./[qG*[1 1 1], qA*[1 1 1]]';
 f.Wcorr  = 1./(sC*sqrt(1 - phi^2))';
 f.Wpos   = 1./sW';
-f.Wvel   = 1/max(cfg.gps.sigmaVel, 0.02);
+f.Wvel   = 1/sVel;
 f.lever  = zeros(3,1);
-if opts.useLever, f.lever = reshape(cfg.gps.leverArm, 3, 1); end
+if opts.useLever, f.lever = leverCfg; end
 f.useVel = opts.useVel;
 f.cauchy = Inf;
 if opts.useRobust, f.cauchy = opts.cauchy; end
@@ -175,6 +235,40 @@ end
 x0.R = Frames.euler2rotm(rl, pt, atan2(s, c));
 x0.p = zeros(3,1);  x0.v = zeros(3,1);
 sigR = deg2rad([2 2 3]);                       % bias gia tốc kế làm lệch roll/pitch cỡ 1-2 độ
+end
+
+function [x0, sigR, sigP0, sigV0] = init_external_data(zP, tG)
+% Tự ước lượng trạng thái đầu cho dữ liệu nhóm khác (không cần đứng yên hay vGPS)
+m = min(size(zP,1), 6);
+if m >= 3
+  dtG = diff(tG(1:m));
+  vSeg = diff(zP(1:m,:), 1, 1) ./ dtG;
+  v0 = median(vSeg, 1)';
+  pBack = zP(2,:)' - v0 * tG(2);
+  if norm(zP(1,:)' - pBack) > 8
+    x0.p = pBack;
+  else
+    x0.p = zP(1,:)' - v0 * tG(1);
+  end
+elseif m == 2 && (tG(2) - tG(1)) > 0.05
+  v0 = (zP(2,:) - zP(1,:))' / (tG(2) - tG(1));
+  x0.p = zP(1,:)' - v0 * tG(1);
+else
+  v0 = zeros(3,1);
+  x0.p = zP(1,:)';
+end
+x0.v = v0;
+vh = hypot(v0(1), v0(2));
+if vh > 0.5
+  yaw0   = atan2(v0(2), v0(1));
+  pitch0 = -atan2(v0(3), vh);
+  x0.R = Frames.euler2rotm(0, pitch0, yaw0);
+else
+  x0.R = eye(3);
+end
+sigR  = deg2rad([15 15 45]);
+sigP0 = [4 4 6];
+sigV0 = [3 3 3];
 end
 
 function q = drift_rate(p)

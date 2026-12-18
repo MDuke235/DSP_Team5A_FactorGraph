@@ -10,6 +10,9 @@ d.useRobust = true;     % hàm phạt Cauchy chống outlier
 d.useCorr   = true;     % mô hình sai số GPS trôi chậm
 
 d.x0        = [];       % trạng thái đầu; [] = tự tính từ dữ liệu
+d.sigR0     = [];       % [rad] độ tin cậy hướng ban đầu (1x3); [] = mặc định
+d.sigP0     = [];       % [m]   độ tin cậy vị trí ban đầu (1x3); [] = mặc định
+d.sigV0     = [];       % [m/s] độ tin cậy vận tốc ban đầu (1x3); [] = mặc định
 d.tStill    = 4;        % [s] dùng để lấy trung bình lúc đứng yên (xe đứng yên 5 s đầu)
 d.sigBg0    = 3e-4;     % [rad/s] độ tin cậy bias con quay ban đầu
 d.sigBa0    = 0.3;      % [m/s^2] độ tin cậy bias gia tốc kế ban đầu
