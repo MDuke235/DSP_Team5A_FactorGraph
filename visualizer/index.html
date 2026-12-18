@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Factor-Graph INS/GPS Fusion — Interactive Lab &amp; Defense (Team-5A)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <div class="brand-title">Factor-Graph INS/GPS Fusion</div>
+          <div class="brand-sub">DSP Project 5 · Team-5A · MATLAB 3D Interactive Demo</div>
+        </div>
+      </div>
+      <nav class="topnav" aria-label="Điều hướng chính">
+        <a href="#overview">1. Tổng quan</a>
+        <a href="#demo">2. Demo tương tác</a>
+        <a href="#benchmark">3. Benchmark</a>
+        <a href="#dsp">4. Kiến thức DSP</a>
+      </nav>
+      <button id="btnPitchModal" class="btn-pitch" type="button">Pitch bảo vệ</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- SECTION 1: PROJECT OVERVIEW (Problem, Solution, Algorithm, Pipeline) -->
+    <section id="overview" class="lab-section">
+      <div class="section-header">
+        <h1>1. Tổng quan dự án: hợp nhất IMU và GPS 3D</h1>
+        <p>
+          Ước lượng quỹ đạo 3D của xe tự hành/UAV bằng cách kết hợp cảm biến quán tính IMU (100 Hz) và GPS (1 Hz).
+        </p>
+      </div>
+
+      <div class="summary-3col">
+        <article class="panel card-pad border-top-warn">
+          <h3>Bài toán đặt ra</h3>
+          <p>
+            GPS cho vị trí tuyệt đối nhưng chậm (1 Hz), sai 1.5–3 m, dễ nhảy bậy 15–40 m (outlier) hoặc mất sóng khi vào hầm. IMU đo mượt 100 Hz nhưng tích phân nhanh chóng bị trôi do sai số lệch nền (bias).
+          </p>
+        </article>
+
+        <article class="panel card-pad border-top-gps">
+          <h3>Giải pháp Factor Graph</h3>
+          <p>
+            Mô hình hóa quỹ đạo thành đồ thị nhân tử ràng buộc IMU 100 Hz và GPS 1 Hz, đồng thời ước lượng bias IMU, vận tốc GPS, bù lệch tâm ăng-ten, loại ngoại lai bằng hàm Cauchy và khử nhiễu GPS trôi chậm.
+          </p>
+        </article>
+
+        <article class="panel card-pad border-top-imu">
+          <h3>Kết quả đạt được</h3>
+          <p>
+            Sai số vị trí ngang ở kịch bản chuẩn (S2) giảm từ 28.91 m xuống 0.57 m. Khi mất GPS suốt 30 s trong hầm (S3), sai số giảm từ 73.73 m xuống 0.71 m; kiểm tra 10 seed ngẫu nhiên đều đạt dưới 1 m.
+          </p>
+        </article>
+      </div>
+
+      <div class="panel pipeline-panel">
+        <div class="pipeline-flow" id="pipelineFlow" role="tablist" aria-label="Quy trình xử lý hệ thống">
+          <button type="button" class="pipe-node active" data-pipe="traj">
+            <span class="pipe-step">Bước 1</span>
+            <strong>Tạo quỹ đạo 3D</strong>
+          </button>
+          <span class="pipe-arrow" aria-hidden="true">→</span>
+          <button type="button" class="pipe-node" data-pipe="imu">
+            <span class="pipe-step">Bước 2 (Task 2)</span>
+            <strong>Sinh dữ liệu IMU</strong>
+          </button>
+          <span class="pipe-arrow" aria-hidden="true">→</span>
+          <button type="button" class="pipe-node" data-pipe="gps">
+            <span class="pipe-step">Bước 3 (Task 2)</span>
+            <strong>Sinh dữ liệu GPS</strong>
+          </button>
+          <span class="pipe-arrow" aria-hidden="true">→</span>
+          <button type="button" class="pipe-node" data-pipe="check">
+            <span class="pipe-step">Bước 4 (Task 2)</span>
+            <strong>Kiểm định dữ liệu</strong>
+          </button>
+          <span class="pipe-arrow" aria-hidden="true">→</span>
+          <button type="button" class="pipe-node" data-pipe="solver">
+            <span class="pipe-step">Bước 5</span>
+            <strong>Hợp nhất Factor Graph</strong>
+          </button>
+          <span class="pipe-arrow" aria-hidden="true">→</span>
+          <button type="button" class="pipe-node" data-pipe="eval">
+            <span class="pipe-step">Bước 6</span>
+            <strong>Đánh giá &amp; Benchmark</strong>
+          </button>
+        </div>
+        <div class="pipe-detail" id="pipeDetailBox"></div>
+      </div>
+
+      <div class="panel card-pad">
+        <h3>Kiến trúc hệ thống</h3>
+        <div class="repo-map-grid">
+          <div><code>Bộ giải &amp; Mô phỏng 3D</code><span>Sinh quỹ đạo, mô phỏng cảm biến, bộ giải nền, thuật toán chính 5 cải tiến và bộ chấm điểm.</span></div>
+          <div><code>4 Bộ dữ liệu chuẩn (S1–S4)</code><span>Kịch bản thử nghiệm 120 s (seed 2026) gồm tín hiệu IMU/GPS, cấu hình và đáp án tham chiếu.</span></div>
+          <div><code>Khung Baseline 2D</code><span>Mô hình tham chiếu 2D ban đầu theo chuẩn chung của môn học.</span></div>
+          <div><code>Tài liệu &amp; Kiểm chứng</code><span>Đặc tả cấu trúc dữ liệu, hướng dẫn bảo vệ và nhật ký kiểm định 10 tiêu chí đạt chuẩn.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: INTERACTIVE 3D DEMO RUNNER -->
+    <section id="demo" class="lab-section">
+      <div class="section-header">
+        <h2>2. Demo tương tác 3D: Chạy thực nghiệm &amp; Bảng đánh giá</h2>
+        <p>
+          Xem <strong>dữ liệu thực nghiệm (S1–S4)</strong> hoặc tự sinh quỹ đạo 3D với bộ giải <strong>V1 Batch</strong> / <strong>V2 Real-Time</strong> và bật/tắt 5 cải tiến.
+        </p>
+      </div>
+
+      <!-- Control Card -->
+      <div class="panel card-pad demo-controls-card">
+        <div class="form-grid">
+          <div>
+            <label for="demoMode">Chế độ thuật toán</label>
+            <select id="demoMode">
+              <option value="real" selected>Dữ liệu thật MATLAB (S1–S4)</option>
+              <option value="v1_batch">V1 Batch Offline (Bộ giải 3D thật)</option>
+              <option value="v2_realtime">V2 Real-Time Sliding Window (Cửa sổ 12s)</option>
+            </select>
+          </div>
+
+          <div id="realBox">
+            <label for="demoRealScen">Chọn kịch bản S1–S4</label>
+            <select id="demoRealScen">
+              <option value="S2" selected>S2 · Consumer MEMS (Mất GPS 15s, 4 outliers)</option>
+              <option value="S3">S3 · Đường hầm (Mất GPS 30s, 4 outliers)</option>
+              <option value="S4">S4 · Đô thị (12 GPS Outliers ~10%)</option>
+              <option value="S1">S1 · IMU Lý tưởng (Sanity check)</option>
+            </select>
+          </div>
+
+          <div id="customBoxTrajMode" hidden>
+            <label for="demoTrajMode">Dạng quỹ đạo 3D</label>
+            <select id="demoTrajMode">
+              <option value="preset" selected>Preset 3D</option>
+              <option value="random_fourier">Random Fourier (Seed)</option>
+              <option value="custom_equation">Custom Equation x(t), y(t), z(t)</option>
+            </select>
+          </div>
+
+          <div id="customBoxPreset" hidden>
+            <label for="demoPreset">Preset</label>
+            <select id="demoPreset">
+              <option value="spiral_3d" selected>spiral_3d (Xoắn ốc leo cao)</option>
+              <option value="figure8_3d">figure8_3d (Số 8 lên xuống)</option>
+              <option value="hill_figure8">hill_figure8 (Số 8 qua đồi)</option>
+            </select>
+          </div>
+
+          <div id="customBoxGrade" hidden>
+            <label for="demoImuGrade">Cấp cảm biến IMU</label>
+            <select id="demoImuGrade">
+              <option value="consumer" selected>Consumer (MPU-6050)</option>
+              <option value="tactical">Tactical (ADIS16490)</option>
+              <option value="ideal">Ideal (Không sai số)</option>
+            </select>
+          </div>
+
+          <div id="customBoxDur" hidden>
+            <label for="demoDuration">Thời lượng (s)</label>
+            <input id="demoDuration" type="number" value="60" min="20" max="120" step="5">
+          </div>
+
+          <div id="customBoxSeed" hidden>
+            <label for="demoSeed">Seed</label>
+            <input id="demoSeed" type="number" value="42">
+          </div>
+
+          <div id="customBoxOutage" hidden>
+            <label for="demoOutage">GPS Outage (start,end s)</label>
+            <input id="demoOutage" type="text" value="20,40" placeholder="vd: 20,40 (trống = không)">
+          </div>
+
+          <div id="customBoxOutlier" hidden>
+            <label for="demoOutlierProb">Tỉ lệ Outlier (0–0.25)</label>
+            <input id="demoOutlierProb" type="number" value="0.06" min="0" max="0.25" step="0.01">
+          </div>
+
+          <div>
+            <label for="demoSpeed">Tốc độ phát lại</label>
+            <select id="demoSpeed">
+              <option value="1">1× (Thời gian thực)</option>
+              <option value="2">2×</option>
+              <option value="5" selected>5×</option>
+              <option value="0">Tối đa (Xem toàn bộ ngay)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Custom Equation Row -->
+        <div id="customEqRow" class="form-grid eq-grid" hidden>
+          <div>
+            <label for="eqX">x(t) [Đông, m]</label>
+            <input id="eqX" type="text" value="28*cos(0.18*t) + 6*sin(0.54*t)">
+          </div>
+          <div>
+            <label for="eqY">y(t) [Bắc, m]</label>
+            <input id="eqY" type="text" value="24*sin(0.18*t) + 5*cos(0.36*t)">
+          </div>
+          <div>
+            <label for="eqZ">z(t) [Lên, m]</label>
+            <input id="eqZ" type="text" value="10 + 0.25*t + 2.5*sin(0.3*t)">
+          </div>
+        </div>
+
+        <!-- 5-Improvement Ablation Toggles (for V1/V2 solver) -->
+        <div id="solverOptsRow" class="demo-ablation-row" hidden>
+          <span class="ablation-label">Bật/tắt 5 cải tiến trong bộ giải:</span>
+          <label class="toggle-inline"><input type="checkbox" id="optBias" checked><span>1. Bias IMU</span></label>
+          <label class="toggle-inline"><input type="checkbox" id="optVel" checked><span>2. Vận tốc GPS</span></label>
+          <label class="toggle-inline"><input type="checkbox" id="optLever" checked><span>3. Lever Arm</span></label>
+          <label class="toggle-inline"><input type="checkbox" id="optRobust" checked><span>4. Cauchy chống Outlier</span></label>
+          <label class="toggle-inline"><input type="checkbox" id="optCorr" checked><span>5. Nhiễu GPS tương quan</span></label>
+        </div>
+
+        <div class="demo-action-row">
+          <button type="button" id="demoRunBtn" class="btn-primary">Chạy mô phỏng</button>
+          <button type="button" id="demoPlayPauseBtn" class="chip-btn">Tạm dừng</button>
+          <button type="button" id="demoStopBtn" class="chip-btn danger-outline">Đưa về 0s</button>
+
+          <div class="scrubber-wrap">
+            <input type="range" id="demoScrubber" min="0" max="120" step="1" value="0" aria-label="Tua thời gian mô phỏng">
+            <span id="demoTimeLabel" class="mono">0 / 120 s</span>
+          </div>
+
+          <span id="demoStatusBadge" class="mono-badge">Đang chạy S2</span>
+          <span id="demoGpsBadge" class="status-pill ok">GPS OK</span>
+        </div>
+
+        <div class="demo-layer-row">
+          <label class="toggle-inline"><input type="checkbox" id="lyrTruth" checked><span>Quỹ đạo thật</span></label>
+          <label class="toggle-inline"><input type="checkbox" id="lyrImu"><span>IMU thuần (trôi t²)</span></label>
+          <label class="toggle-inline"><input type="checkbox" id="lyrGps" checked><span>GPS 1 Hz</span></label>
+          <label class="toggle-inline"><input type="checkbox" id="lyrOutlier" checked><span>Outliers</span></label>
+          <label class="toggle-inline"><input type="checkbox" id="lyrFg" checked><span>Factor Graph (Team-5A)</span></label>
+        </div>
+        <div id="demoErrorMsg" class="error-banner" hidden></div>
+      </div>
+
+      <!-- Evaluation Table Card -->
+      <div class="panel table-wrap demo-eval-card">
+        <h3>Bảng đánh giá định lượng (Evaluation)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Phương pháp</th>
+              <th>Pos RMSE ngang (m)</th>
+              <th>Pos Max ngang (m)</th>
+              <th>RMSE trong Outage (m)</th>
+              <th>Vel RMSE (m/s)</th>
+              <th>Ghi chú kỹ thuật</th>
+            </tr>
+          </thead>
+          <tbody id="evalTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Plotly 3D + 2D Plots -->
+      <div class="plotly-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Quỹ đạo 3D</span>
+            <span class="mono-badge">Hệ ENU · Cuộn để zoom</span>
+          </div>
+          <div id="plot3d" class="plotly-box"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Hình chiếu 2D (Đông – Bắc)</span>
+            <span class="mono-badge" id="demoSolveBadge">Dữ liệu đã kiểm chứng</span>
+          </div>
+          <div id="plot2d" class="plotly-box"></div>
+        </div>
+      </div>
+
+      <!-- Diagnostics Row: Error + 2sigma + Cauchy Weights | Inline Telemetry & Log -->
+      <div class="demo-diag-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Sai số ngang &amp; Trọng số Cauchy</span>
+            <span id="demoMaxErrBadge" class="mono-badge">Max: -- m</span>
+          </div>
+          <canvas id="demoErrCanvas" width="640" height="195"></canvas>
+        </div>
+
+        <aside id="livePanel" class="panel live-panel" aria-label="Telemetry trực tiếp">
+          <div class="live-head">
+            <b>Telemetry trực tiếp</b>
+            <span id="liveTime" class="live-time">t = 0 s · GPS OK</span>
+            <select id="liveSource" title="Nguồn hiển thị">
+              <option value="fg">FG (Team-5A)</option>
+              <option value="imu">IMU thuần</option>
+            </select>
+            <button type="button" id="liveToggleBtn" title="Thu gọn / mở rộng">&minus;</button>
+          </div>
+          <div id="liveBody" class="live-body-grid">
+            <table class="live-metrics-table">
+              <thead>
+                <tr><th>Trục</th><th>Vị trí (m)</th><th>Vận tốc (m/s)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>E</td><td id="livePosE">0.00</td><td id="liveVelE">0.00</td></tr>
+                <tr><td>N</td><td id="livePosN">0.00</td><td id="liveVelN">0.00</td></tr>
+                <tr><td>U</td><td id="livePosU">0.00</td><td id="liveVelU">0.00</td></tr>
+                <tr class="live-speed"><td>|v| / Sai số</td><td id="liveErrH">0.00 m</td><td id="liveSpeed">0.00 m/s</td></tr>
+              </tbody>
+            </table>
+            <div class="live-log">
+              <table>
+                <thead>
+                  <tr><th>t</th><th>E</th><th>N</th><th>U</th><th>e_H</th></tr>
+                </thead>
+                <tbody id="liveLogBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="panel card-pad demo-legend-note">
+        <strong>Chú thích:</strong>
+        <ul>
+          <li><strong style="color:#121C2B;">Đường đen:</strong> quỹ đạo tham chiếu chuẩn.</li>
+          <li><strong style="color:#D9381E;">Đường đỏ đứt:</strong> IMU thuần không có GPS nên trôi nhanh (tắt mặc định để dễ quan sát).</li>
+          <li><strong style="color:#0F52BA;">Chấm xanh &amp; dấu × đỏ:</strong> tín hiệu GPS 1 Hz và các điểm nhảy bậy 15–40 m.</li>
+          <li><strong style="color:#0E9F6E;">Đường xanh lá:</strong> quỹ đạo Factor Graph tối ưu (kèm trọng số Cauchy màu cam tại outlier).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SECTION 3: OFFICIAL BENCHMARK -->
+    <section id="benchmark" class="lab-section">
+      <div class="section-header">
+        <h2>3. Benchmark chính thức (Ablation S1–S4, Monte Carlo &amp; Kiểm định Data)</h2>
+        <p>
+          Kết quả Ablation Study, kiểm thử chéo 10 seed (Monte Carlo) và kiểm định tự động trên bốn kịch bản <code>S1–S4</code>.
+        </p>
+      </div>
+
+      <div class="results-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Ablation Study: RMSE vị trí ngang (m) qua từng cải tiến</span>
+            <div class="segmented" id="ablationScenarios">
+              <button type="button" class="seg-btn active" data-sc="S2">S2 (Chính)</button>
+              <button type="button" class="seg-btn" data-sc="S3">S3 (Hầm 30s)</button>
+              <button type="button" class="seg-btn" data-sc="S4">S4 (12 Outliers)</button>
+              <button type="button" class="seg-btn" data-sc="S1">S1 (Lý tưởng)</button>
+            </div>
+          </div>
+          <canvas id="ablationCanvas" width="640" height="330"></canvas>
+          <div class="panel-foot" id="ablationTakeaway"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Monte Carlo (10 seed 201–210): Baseline vs Team-5A</span>
+            <span class="mono-badge">Đơn vị: mét (RMSE ngang)</span>
+          </div>
+          <canvas id="mcCanvas" width="520" height="330"></canvas>
+          <div class="panel-foot">
+            Trung bình 10 seed: S2 (28.60 → <strong>0.78 m</strong>), S3 (42.49 → <strong>0.99 m</strong>), S4 (26.22 → <strong>0.74 m</strong>). Seed xấu nhất (204) vẫn dưới 1.80 m.
+          </div>
+        </div>
+      </div>
+
+      <div class="panel table-wrap audit-table-card">
+        <h3>Kết quả kiểm định dữ liệu tự động (Seed 2026)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Kịch bản</th>
+              <th>Số mẫu IMU / GPS</th>
+              <th>NaN / Inf</th>
+              <th>Vòng kín 120 s (IMU lý tưởng)</th>
+              <th>Mức nhiễu IMU (đo/đặt)</th>
+              <th>Outliers &amp; Outage</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>S1_figure8_ideal</code></td>
+              <td>12,001 / 121</td>
+              <td>0</td>
+              <td>0.0014 m</td>
+              <td>Lý tưởng (0)</td>
+              <td>0 outlier · 0 s mất sóng</td>
+              <td><span class="status-pill ok">ĐẠT [0a–5b]</span></td>
+            </tr>
+            <tr>
+              <td><code>S2_figure8_consumer</code></td>
+              <td>12,001 / 105</td>
+              <td>0</td>
+              <td>0.0014 m</td>
+              <td>Acc 0.997× · Gyro 1.002×</td>
+              <td>4 outliers (max 31.1 m) · Outage 40–55 s</td>
+              <td><span class="status-pill ok">ĐẠT [0a–5c]</span></td>
+            </tr>
+            <tr>
+              <td><code>S3_figure8_tunnel</code></td>
+              <td>12,001 / 90</td>
+              <td>0</td>
+              <td>0.0014 m</td>
+              <td>Acc 0.997× · Gyro 1.002×</td>
+              <td>4 outliers (max 31.1 m) · Outage 40–70 s</td>
+              <td><span class="status-pill ok">ĐẠT [0a–5c]</span></td>
+            </tr>
+            <tr>
+              <td><code>S4_figure8_outliers</code></td>
+              <td>12,001 / 121</td>
+              <td>0</td>
+              <td>0.0014 m</td>
+              <td>Acc 0.997× · Gyro 1.002×</td>
+              <td>12 outliers (max 40.28 m) · 0 s mất sóng</td>
+              <td><span class="status-pill ok">ĐẠT [0a–5c]</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel table-wrap audit-table-card" style="margin-top:16px;">
+        <h3>Thử nghiệm Challenge 3D nâng cao (<code>C1_hill_tunnel_sync</code>)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Phương pháp</th>
+              <th>Đặc trưng kịch bản thử thách</th>
+              <th>Pos RMSE ngang (m)</th>
+              <th>Pos RMSE 3D (m)</th>
+              <th>Outage RMSE (m)</th>
+              <th>Max ngang / Vận tốc</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Baseline (chưa cải tiến)</strong></td>
+              <td>Dốc ±20 m · GPS 2 Hz trễ 30 ms · 40 s mất sóng · 9 outliers</td>
+              <td>1613.53 m</td>
+              <td>—</td>
+              <td>1298.90 m</td>
+              <td>Max 3561.36 m</td>
+            </tr>
+            <tr class="highlight">
+              <td><strong>Factor Graph (Team-5A)</strong></td>
+              <td>Tự bù trễ đồng hồ + Preintegration + Cauchy + Bias + Lever Arm</td>
+              <td><strong style="color:#0E9F6E;">1.40 m</strong></td>
+              <td><strong style="color:#0E9F6E;">1.41 m</strong></td>
+              <td><strong style="color:#0E9F6E;">1.57 m</strong></td>
+              <td>Max 1.91 m · Vel 0.06 m/s</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 4: DSP KNOWLEDGE RELATED TO THE PROJECT -->
+    <section id="dsp" class="lab-section">
+      <div class="section-header">
+        <h2>4. Kiến thức DSP liên quan đến dự án</h2>
+        <p>
+          Tổng hợp toàn bộ kiến thức Xử lý tín hiệu số (DSP) ứng dụng trong Đề tài 5: từ câu hỏi <em>có dùng bộ lọc FIR/IIR không</em>,
+          hệ công thức toán học của thuật toán, phân tích nhiễu ngẫu nhiên (AWGN / Gauss–Markov / Allan Deviation), đến cơ học dẫn đường và Hỏi đáp bảo vệ.
+        </p>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-dsp-tab="filtering">1. Lọc tín hiệu (Filtering vs Smoothing)</button>
+        <button type="button" class="tab-btn" data-dsp-tab="formulas">2. Công thức cốt lõi &amp; Cauchy IRLS</button>
+        <button type="button" class="tab-btn" data-dsp-tab="noise">3. Nhiễu (AWGN, AR-1) &amp; Allan Deviation</button>
+        <button type="button" class="tab-btn" data-dsp-tab="mech">4. Cơ học f = Rᵀ(a − g) &amp; Lever Arm</button>
+        <button type="button" class="tab-btn" data-dsp-tab="qa">5. Hỏi đáp bảo vệ</button>
+      </div>
+
+      <!-- DSP Tab 1: Filtering vs Smoothing -->
+      <div class="tab-panel active" id="dsp-filtering">
+        <div class="filtering-cards">
+          <div class="panel card-pad">
+            <h3>Tại sao KHÔNG đặt bộ lọc thông thấp (FIR / IIR) trước IMU?</h3>
+            <ul class="clean-bullets">
+              <li><strong>Gây trễ pha (Phase / Group Delay):</strong> Lọc thông thấp làm số đo IMU bị trễ so với thời gian thực và lệch nhịp với GPS khi xe cua gấp.</li>
+              <li><strong>Không lọc được Bias (thành phần DC):</strong> Sai số phá hủy quỹ đạo ở Đề tài 5 là bias tần số rất thấp / hằng số DC, chứ không phải rung motor tần số cao (đó là Đề tài 2). Bộ lọc thông thấp cho thành phần DC đi qua nguyên vẹn nên không thể khử bias.</li>
+              <li><strong>Thay thế trong Factor Graph:</strong> Bước <em>Preintegration</em> tích phân gộp 100 mẫu tự làm mượt nhiễu trắng tần số cao; <em>Factor Graph</em> ước lượng đồng thời bias; còn <em>Cauchy IRLS</em> đóng vai trò lọc ngoại lai GPS.</li>
+            </ul>
+          </div>
+          <div class="panel card-pad">
+            <h3>Filter (EKF) vs Smoother (Factor Graph)</h3>
+            <ul class="clean-bullets">
+              <li><strong>EKF (lọc nhân quả):</strong> chỉ dùng dữ liệu quá khứ đến hiện tại, tuyến tính hóa <strong>1 lần</strong> ở mỗi bước → trong hầm 30 s sai số tăng dần tới cuối hầm.</li>
+              <li><strong>Factor Graph (Smoothing toàn cục):</strong> dùng cả GPS <strong>trước và sau</strong> đoạn mất sóng để kẹp chặt quỹ đạo ở hai đầu, tuyến tính hóa lại nhiều vòng bằng Levenberg–Marquardt → giữ sai số trong hầm 30 s ở mức <strong>0.71 m</strong>.</li>
+              <li><strong>Độ bất định <code>sigP</code>:</strong> suy từ nghịch đảo ma trận thông tin <code>P = H⁻¹</code>, phình to ở giữa hầm và co lại khi có GPS (minh họa trực tiếp tính quan sát được — <em>observability</em>).</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="lab-grid">
+          <div class="panel controls-panel">
+            <h3>Thử nghiệm trực tiếp: Kẹp vùng mất sóng (Outage 30 s)</h3>
+            <p class="small-desc">Đoạn 15–45 s mất hoàn toàn GPS. Bật/tắt <code>useBias</code> và chế độ <strong>Smoother</strong> để xem đáp án của bộ giải 1D thật.</p>
+            <div class="slider-group">
+              <label for="outageBias">Bias gia tốc IMU (b_a): <strong id="outageBiasVal" class="mono">0.15 m/s²</strong></label>
+              <input type="range" id="outageBias" min="0" max="0.25" step="0.01" value="0.15">
+            </div>
+            <div class="noise-item">
+              <label><input type="checkbox" id="chkFgEstBias" checked> <strong>Ước lượng bias IMU (<code>useBias</code>)</strong></label>
+              <small>Tắt đi → giống bản nền, ép theo IMU sai.</small>
+            </div>
+            <div class="noise-item">
+              <label><input type="checkbox" id="chkFgSmoother" checked> <strong>Chế độ Smoother (kẹp cả 2 đầu GPS)</strong></label>
+              <small>Tắt đi → chỉ dùng quá khứ (giống EKF), trôi tới cuối hầm.</small>
+            </div>
+            <div class="math-box">
+              <div class="math-row highlight-warn"><span>Baseline (không ước lượng bias)</span><code id="outageRmseBase" class="mono">--</code></div>
+              <div class="math-row highlight-imu"><span>Chỉ dùng quá khứ (kiểu EKF)</span><code id="outageRmseEkf" class="mono">--</code></div>
+              <div class="math-row highlight-gps"><span>Factor Graph Smoother</span><code id="outageRmseFg" class="mono">--</code></div>
+            </div>
+          </div>
+
+          <div class="panel canvas-panel">
+            <div class="panel-head">
+              <span class="panel-title">Sai số vị trí &amp; dải bất định 2σ (vùng xám = mất sóng 30 s)</span>
+              <div class="legend-inline">
+                <span><i class="dot dot-truth"></i>Chuẩn 0</span>
+                <span><i class="dot dot-imu"></i>Baseline</span>
+                <span><i class="dot dot-fg"></i>Factor Graph</span>
+              </div>
+            </div>
+            <canvas id="outageCanvas" width="680" height="380"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- DSP Tab 2: Core Formulas & Cauchy IRLS -->
+      <div class="tab-panel" id="dsp-formulas">
+        <div class="formula-grid">
+          <div class="panel card-pad">
+            <h3>1. Cơ học quán tính &amp; Cập nhật trên SO(3)</h3>
+            <div class="formula-block">f_b = Rᵀ(a − g),   g = [0, 0, −9.81]ᵀ m/s²</div>
+            <div class="formula-block">R_{k+1} = R_k · Exp((ω_k − b_g)Δt),   a_k = R_k(f_k − b_a) + g</div>
+            <p class="small-desc">Hướng cập nhật trên đa tạp <code>SO(3)</code> qua ánh xạ mũ (3 ẩn tối thiểu, tránh gimbal lock của góc Euler).</p>
+          </div>
+
+          <div class="panel card-pad">
+            <h3>2. IMU Preintegration &amp; Hiệu chỉnh Bias bậc 1</h3>
+            <div class="formula-block">ΔR_{ij} = ∏ Exp((ω_m − b_g0)Δt),   Δv_{ij}, Δp_{ij} trong hệ body nút i</div>
+            <div class="formula-block">ΔR(b_g) ≈ ΔR · Exp(D_R · δb_g),   C ← A·C·Aᵀ + B·Q·Bᵀ</div>
+            <p class="small-desc">Gộp 100 mẫu IMU thành 1 factor duy nhất; khi bias thay đổi không phải tích phân lại nhờ ma trận Jacobian <code>D</code> (<code>correct_bias</code>).</p>
+          </div>
+
+          <div class="panel card-pad">
+            <h3>3. Mô hình đo GPS &amp; Quá trình Gauss–Markov AR(1)</h3>
+            <div class="formula-block">z_GPS = p_k + R_k·l + c_k + w_k   (+ outlier)</div>
+            <div class="formula-block">c_{k+1} = φ·c_k + n_k,   φ = e^{−Δt/τ},   σ_n = σ_c·√(1 − φ²)</div>
+            <p class="small-desc">Tách phần trôi chậm <code>c_k</code> (<code>τ = 30 s</code>) khỏi nhiễu trắng <code>w_k</code> giúp bộ tối ưu không quá tự tin khi trung bình nhiều mẫu GPS.</p>
+          </div>
+
+          <div class="panel card-pad">
+            <h3>4. Hàm mục tiêu MAP, Levenberg–Marquardt &amp; Cauchy</h3>
+            <div class="formula-block">min_X ½{‖r₀‖² + Σ‖r_IMU‖² + Σ‖Δb‖² + Σ‖Δc‖² + Σ‖r_vel‖² + Σρ(‖r_GPS‖²)}</div>
+            <div class="formula-block">(JᵀJ + λ·diag(JᵀJ)) δx = −Jᵀr,   w_Cauchy = 1 / (1 + s²/c²),  c = 2.5</div>
+            <p class="small-desc">Cực tiểu hàm tổng phạt tương đương ước lượng MAP. Đạo hàm giải tích thưa giúp giải nhanh, sau đó lấy <code>P = (JᵀJ)⁻¹</code> ra biên bất định <code>sigP</code>.</p>
+          </div>
+        </div>
+
+        <div class="lab-grid">
+          <div class="panel controls-panel">
+            <h3>Thí nghiệm hàm mất mát Cauchy (IRLS)</h3>
+            <p class="small-desc">Kéo độ lệch outlier từ 0σ đến 20σ để thấy L2 kéo lệch quỹ đạo còn Cauchy tự đẩy trọng số <code>w</code> về gần 0.</p>
+            <div class="slider-group">
+              <label for="cauchyOutlier">Độ lệch của điểm Outlier: <strong id="cauchyOutlierVal" class="mono">12.0 σ</strong></label>
+              <input type="range" id="cauchyOutlier" min="0" max="20" step="0.5" value="12">
+            </div>
+            <div class="slider-group">
+              <label for="cauchyC">Ngưỡng Cauchy (c): <strong id="cauchyCVal" class="mono">2.5 σ</strong></label>
+              <input type="range" id="cauchyC" min="1.0" max="5.0" step="0.1" value="2.5">
+            </div>
+            <div class="math-box">
+              <div class="math-row highlight-warn"><span>L2 (bình phương thường)</span><code id="cauchyLossL2" class="mono">--</code></div>
+              <div class="math-row highlight-gps"><span>Cauchy (IRLS)</span><code id="cauchyLossC" class="mono">--</code></div>
+            </div>
+          </div>
+          <div class="panel canvas-panel">
+            <div class="panel-head"><span class="panel-title">Độ tin cậy w(e) của IRLS &amp; So sánh đường khớp quỹ đạo qua điểm nhiễu</span></div>
+            <canvas id="cauchyCanvas" width="680" height="360"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- DSP Tab 3: Sensor Noise & Allan Deviation -->
+      <div class="tab-panel" id="dsp-noise">
+        <div class="analogy-strip">
+          <strong>Mẹo nhớ nhanh bằng chiếc cân điện tử:</strong>
+          <span><b>Bias b₀</b> = cân trống mà hiện 0.2 kg</span>
+          <span><b>AWGN</b> = số lẻ nhảy lăn tăn</span>
+          <span><b>Random walk</b> = số 0 bò đi mãi không về</span>
+          <span><b>Bias instability</b> = số 0 lắc chậm quanh gốc</span>
+          <span><b>Scale factor</b> = đồ 10 kg hiện 10.05 kg</span>
+          <span><b>Misalignment</b> = đặt cân hơi nghiêng</span>
+        </div>
+
+        <div class="lab-grid">
+          <div class="panel controls-panel">
+            <div class="preset-row">
+              <button type="button" class="chip-btn active" data-noise-preset="consumer">IMU Consumer</button>
+              <button type="button" class="chip-btn" data-noise-preset="only-bias">Chỉ Bias b₀</button>
+              <button type="button" class="chip-btn" data-noise-preset="only-white">Chỉ AWGN</button>
+              <button type="button" class="chip-btn" data-noise-preset="rw-vs-gm">RW vs GM</button>
+              <button type="button" class="chip-btn" data-noise-preset="sf-mis">SF &amp; Misalign</button>
+            </div>
+            <div class="noise-controls">
+              <div class="noise-item">
+                <div class="noise-item-head"><label><input type="checkbox" id="chkBias" checked> <strong>1. Bias cố định b₀</strong></label><span id="valBias" class="mono">0.15 m/s²</span></div>
+                <input type="range" id="rngBias" min="0" max="0.3" step="0.01" value="0.15">
+              </div>
+              <div class="noise-item">
+                <div class="noise-item-head"><label><input type="checkbox" id="chkWhite" checked> <strong>2. Nhiễu trắng w (AWGN)</strong></label><span id="valWhite" class="mono">0.04 m/s²</span></div>
+                <input type="range" id="rngWhite" min="0" max="0.2" step="0.01" value="0.04">
+              </div>
+              <div class="noise-item">
+                <div class="noise-item-head"><label><input type="checkbox" id="chkRW" checked> <strong>3. Bias Random Walk b_rw</strong></label><span id="valRW" class="mono">0.005</span></div>
+                <input type="range" id="rngRW" min="0" max="0.03" step="0.001" value="0.005">
+              </div>
+              <div class="noise-item">
+                <div class="noise-item-head"><label><input type="checkbox" id="chkGM" checked> <strong>4. Bias Instability b_gm (AR-1)</strong></label><span id="valGM" class="mono">0.02 m/s²</span></div>
+                <input type="range" id="rngGM" min="0" max="0.08" step="0.002" value="0.02">
+              </div>
+              <div class="noise-item">
+                <div class="noise-item-head"><label><input type="checkbox" id="chkSF" checked> <strong>5. Scale Factor SF</strong></label><span id="valSF" class="mono">0.5 %</span></div>
+                <input type="range" id="rngSF" min="0" max="3" step="0.1" value="0.5">
+              </div>
+              <div class="noise-item">
+                <div class="noise-item-head"><label><input type="checkbox" id="chkMis" checked> <strong>6. Misalignment M</strong></label><span id="valMis" class="mono">0.5°</span></div>
+                <input type="range" id="rngMis" min="0" max="3" step="0.1" value="0.5">
+              </div>
+            </div>
+            <div class="noise-actions">
+              <button type="button" id="btnNewSeed" class="btn-primary">Đổi seed ngẫu nhiên</button>
+              <label class="toggle-inline"><input type="checkbox" id="chkVehicleMove" checked><span>Xe tăng/giảm tốc hình sin (lộ SF &amp; Misalign)</span></label>
+            </div>
+          </div>
+
+          <div class="panel canvas-panel">
+            <div class="panel-head">
+              <span class="panel-title">Tín hiệu đo → Sai số vị trí sau tích phân 2 lần → Allan Deviation</span>
+              <span id="noiseDriftBadge" class="mono-badge warn">Sai số vị trí sau 60s: 0.0 m</span>
+            </div>
+            <canvas id="noiseCanvas" width="700" height="530"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- DSP Tab 4: Mechanization & Lever Arm -->
+      <div class="tab-panel" id="dsp-mech">
+        <div class="dual-lab-grid">
+          <div class="panel controls-panel">
+            <h3>Cơ học f = Rᵀ(a − g) &amp; Rò trọng lực</h3>
+            <div class="preset-row">
+              <button type="button" class="chip-btn active" data-mech-preset="still">Đứng yên</button>
+              <button type="button" class="chip-btn" data-mech-preset="tilt">Nghiêng 30°</button>
+              <button type="button" class="chip-btn" data-mech-preset="accel">Tăng tốc 3 m/s²</button>
+              <button type="button" class="chip-btn" data-mech-preset="freefall">Rơi tự do</button>
+            </div>
+            <div class="slider-group">
+              <label for="mechRoll">Roll θ: <strong id="mechRollVal" class="mono">0°</strong></label>
+              <input type="range" id="mechRoll" min="-45" max="45" step="1" value="0">
+            </div>
+            <div class="slider-group">
+              <label for="mechAccY">a_ngang: <strong id="mechAccYVal" class="mono">0.0 m/s²</strong></label>
+              <input type="range" id="mechAccY" min="-5" max="5" step="0.5" value="0">
+            </div>
+            <div class="slider-group">
+              <label for="mechAccZ">a_đứng: <strong id="mechAccZVal" class="mono">0.0 m/s²</strong></label>
+              <input type="range" id="mechAccZ" min="-9.81" max="5" step="0.01" value="0">
+            </div>
+            <div class="slider-group warn-tint">
+              <label for="mechErrDeg">Sai góc θ: <strong id="mechErrDegVal" class="mono">1.0°</strong></label>
+              <input type="range" id="mechErrDeg" min="0" max="5" step="0.2" value="1">
+            </div>
+            <div class="math-box">
+              <div class="math-row"><span>R / Rᵀ</span><code id="mechMatrixR" class="mono">--</code><code id="mechMatrixRT" class="mono" hidden>--</code></div>
+              <div class="math-row highlight-imu"><span>f = Rᵀ(a − g)</span><code id="mechReadF" class="mono">--</code></div>
+              <div class="math-row highlight-warn"><span>Rò trọng lực</span><code id="mechLeak" class="mono">--</code></div>
+            </div>
+          </div>
+
+          <div class="panel canvas-panel">
+            <div class="panel-head"><span class="panel-title">Mặt phẳng Ngang – Đứng: f = Rᵀ(a − g)</span></div>
+            <canvas id="mechCanvas" width="660" height="390"></canvas>
+          </div>
+        </div>
+
+        <div class="dual-lab-grid" style="margin-top:18px;">
+          <div class="panel controls-panel">
+            <h3>Lever Arm: p_ant = p + R·l</h3>
+            <p class="small-desc">Ăng-ten gắn lệch trước 0.3 m và cao 0.5 m so với tâm IMU. Khi xe quay góc Yaw, vị trí ăng-ten vẽ một đường tròn quanh tâm IMU.</p>
+            <div class="slider-group">
+              <label for="leverYaw">Góc quay Yaw: <strong id="leverYawVal" class="mono">45°</strong></label>
+              <input type="range" id="leverYaw" min="0" max="360" step="5" value="45">
+            </div>
+            <div class="slider-group">
+              <label for="leverLx">Độ lệch mũi xe (l_x): <strong id="leverLxVal" class="mono">0.30 m</strong></label>
+              <input type="range" id="leverLx" min="0" max="2.0" step="0.1" value="0.3">
+            </div>
+            <div class="math-box">
+              <div class="math-row highlight-gps"><span>Vị trí ăng-ten p + R·l</span><code id="leverAntPos" class="mono">[0.21, 0.21, 0.50] m</code></div>
+              <div class="math-row highlight-warn"><span>Hạn chế đã biết</span><code class="mono">Vận tốc GPS thiếu số hạng ω × l</code></div>
+            </div>
+          </div>
+          <div class="panel canvas-panel">
+            <div class="panel-head"><span class="panel-title">Hình chiếu bằng: Tâm IMU vs Ăng-ten GPS</span></div>
+            <canvas id="leverCanvas" width="660" height="360"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- DSP Tab 5: Q&A -->
+      <div class="tab-panel" id="dsp-qa">
+        <div class="qa-layout">
+          <div class="qa-list" id="qaList"></div>
+          <aside class="panel status-panel">
+            <h3>Checklist tình trạng repo hiện tại</h3>
+            <ul class="status-list">
+              <li class="ok"><strong>Task 2 (Data &amp; Validation):</strong> Đã cập nhật nguồn datasheet MPU-6050/ADIS16490, bổ sung kiểm định <code>[0a]–[5c]</code> pass 100% trên MATLAB Online và ghi worklog.</li>
+              <li class="ok"><strong>Thuật toán 3D &amp; Benchmark:</strong> Bộ giải 5 cải tiến, kịch bản S1–S4 và Monte Carlo đã chạy khớp.</li>
+              <li class="warn"><strong>Thông tin nhóm:</strong> Đã cập nhật phần Task 2; các thành viên còn lại cần bổ sung phần phụ trách.</li>
+              <li class="warn"><strong>Báo cáo &amp; Slide:</strong> Cần hoàn thiện trước buổi bảo vệ.</li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal for Pitch -->
+  <div id="pitchModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pitchTitle">
+      <div class="modal-head">
+        <h3 id="pitchTitle">Bài trình bày 1 phút (học thuộc theo ý)</h3>
+        <button type="button" id="btnClosePitch" class="close-btn" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="segmented modal-tabs" role="tablist">
+        <button type="button" class="seg-btn active" data-pitch-tab="proj">Pitch toàn dự án</button>
+        <button type="button" class="seg-btn" data-pitch-tab="task2">Pitch riêng Task 2 (Data)</button>
+      </div>
+      <blockquote class="pitch-quote" id="pitchQuoteProj">
+        "Bài toán là ước lượng quỹ đạo 3D của xe hoặc UAV. <strong>IMU</strong> đo nhanh (100 Hz) nhưng có bias, tích phân hai lần nên sai số vị trí tăng nhanh theo thời gian. <strong>GPS</strong> chậm (1 Hz) và nhiễu vài mét nhưng không trôi tích lũy; đổi lại hay mất sóng hoặc nhảy bậy (outlier).<br><br>
+        Nhóm em biểu diễn bài toán bằng <strong>factor graph</strong>: mỗi giây có 18 ẩn (hướng trên SO(3), vị trí, vận tốc, bias IMU, sai số GPS trôi chậm). Các nút nối với nhau bằng <strong>IMU preintegration</strong>, factor bias, vận tốc GPS và hàm <strong>Cauchy</strong> chống outlier, giải tối ưu thưa bằng Levenberg–Marquardt.<br><br>
+        So với baseline, nhóm giảm RMSE ngang kịch bản chính từ <strong>28.9 m xuống 0.57 m</strong>, và trong đoạn mất GPS 30 s (đường hầm) giảm từ <strong>73.7 m xuống 0.71 m</strong>."
+      </blockquote>
+      <blockquote class="pitch-quote" id="pitchQuoteTask2" hidden>
+        "Em phụ trách <strong>Thiết kế và Kiểm định bộ dữ liệu 3D (Task 2)</strong>.<br><br>
+        Nhóm giữ quỹ đạo số 8 rộng 200 m trong 120 s nhưng nâng cấp mô hình cảm biến sát phần cứng thật: <strong>IMU 100 Hz</strong> có đủ 6 nguồn sai số tham chiếu từ datasheet <strong>MPU-6050</strong> và <strong>ADIS16490</strong>; <strong>GPS 1 Hz</strong> có nhiễu tương quan 30 s, lever arm và outlier 15–40 m.<br><br>
+        Bộ 4 kịch bản <strong>S1–S4 (seed 2026)</strong> đều qua <strong>10 bước kiểm định tự động</strong> trên MATLAB Online (0 NaN/Inf, vòng kín 120 s lệch 1.4 mm, tách bạch đầu vào và đáp án)."
+      </blockquote>
+    </div>
+  </div>
+
+  <script src="real_data.js"></script>
+  <script src="demo_solver.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
