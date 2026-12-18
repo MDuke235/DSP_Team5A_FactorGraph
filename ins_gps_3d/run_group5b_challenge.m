@@ -59,15 +59,16 @@ for s = 1:nS
 
   v0 = G(1,5:7)';
   eul0 = G(1,8:10);
+  optsFair = struct('x0', [], 'outFile', fullfile('results', ['group5b_' scen5b{s} '_est.csv']));
   if norm(v0) < 1e-6 && norm(G(2,2:4) - G(1,2:4)) > 1e-4
     v0 = ((G(2,2:4) - G(1,2:4)) / (G(2,1) - G(1,1)))';
-    eul0 = [0, -atan2(v0(3), hypot(v0(1), v0(2))), atan2(v0(2), v0(1))];
+    optsFair.sigV0 = [0.5 0.5 0.5];
   end
-  x0 = struct('R', Frames.euler2rotm(eul0(1), eul0(2), eul0(3)), 'p', G(1,2:4)', 'v', v0);
+  optsFair.x0 = struct('R', Frames.euler2rotm(eul0(1), eul0(2), eul0(3)), 'p', G(1,2:4)', 'v', v0);
 
   % 1) Fair-Prior (cùng điều kiện đầu với đánh giá của Nhóm 5B)
   tic;
-  estF = fg_fusion(fI, fG, fC, struct('x0', x0, 'outFile', fullfile('results', ['group5b_' scen5b{s} '_est.csv'])));
+  estF = fg_fusion(fI, fG, fC, optsFair);
   tSolve_s(s) = toc;
   eF = estF.p - G(:,2:4);
   e3F = sqrt(sum(eF.^2, 2));

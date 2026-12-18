@@ -179,14 +179,52 @@ X.p = zeros(3,K);  X.v = zeros(3,K);
 X.bg = repmat(bg0, 1, K);  X.ba = zeros(3,K);  X.c = zeros(3,K);
 X.p(:,1) = x0.p(:);  X.v(:,1) = x0.v(:);
 
-Kcur = 1;
-while Kcur < K
-  Knew = min(K, Kcur + opts.batch);
-  for k = Kcur:Knew-1, X = predict(X, k, f); end
-  Kcur = Knew;
-  X = lm_solve(X, f, Kcur, 8);
+if isTeam5A
+  Kcur = 1;
+  while Kcur < K
+    Knew = min(K, Kcur + opts.batch);
+    for k = Kcur:Knew-1, X = predict(X, k, f); end
+    Kcur = Knew;
+    X = lm_solve(X, f, Kcur, 8);
+  end
+  [X, cost, it, H] = lm_solve(X, f, K, opts.maxIter);
+else
+  % Ngoại lai dày hoặc không đứng yên (nhóm 5B): khởi tạo quỹ đạo bằng trung vị GPS
+  % rồi giải GNC 2 bước (Cauchy rộng trước cho bias hội tụ, sau đó thắt Cauchy chuẩn)
+  zP_med = movmedian(zP, min(5, size(zP,1)), 1);
+  [uT, ia] = unique(tN(gNode), 'stable');
+  X.p = interp1(uT, zP_med(ia,:), tN, 'linear', 'extrap')';
+  if K >= 2
+    X.v(:,1:end-1) = diff(X.p, 1, 2) / T;
+    X.v(:,end) = X.v(:,end-1);
+  end
+  if ~isempty(opts.x0)
+    X.p(:,1) = x0.p(:);
+    X.v(:,1) = x0.v(:);
+  else
+    X.p(:,1) = zP_med(1,:)';
+    bestYaw = 0;  bestErr = Inf;
+    mAlign = min(K - 1, 12);
+    for yTry = (0:7)*(pi/4)
+      Rt = Frames.euler2rotm(0, 0, yTry);
+      errY = 0;  Rcur = Rt;
+      for kk = 1:mAlign
+        errY = errY + sum((Rcur * f.PI{kk}.dv - (X.v(:,kk+1) - X.v(:,kk) - f.g*f.PI{kk}.dT)).^2);
+        Rcur = Rcur * f.PI{kk}.dR;
+      end
+      if errY < bestErr, bestErr = errY; bestYaw = yTry; end
+    end
+    x0.R = Frames.euler2rotm(0, 0, bestYaw);
+    f.x0.R = x0.R;  f.x0.p = X.p(:,1);  f.x0.v = X.v(:,1);
+    X.R(:,:,1) = x0.R;
+  end
+  for k = 1:K-1, X.R(:,:,k+1) = X.R(:,:,k) * f.PI{k}.dR; end
+
+  fWarm = f;
+  if f.cauchy < Inf, fWarm.cauchy = max(f.cauchy, 6.0); end
+  X = lm_solve(X, fWarm, K, 15);
+  [X, cost, it, H] = lm_solve(X, f, K, opts.maxIter);
 end
-[X, cost, it, H] = lm_solve(X, f, K, opts.maxIter);
 
 %% ---------- 7) Độ bất định vị trí + trọng số GPS ----------
 nA  = nnz(f.act);
@@ -244,35 +282,17 @@ sigR = deg2rad([2 2 3]);                       % bias gia tốc kế làm lệch
 end
 
 function [x0, sigR, sigP0, sigV0] = init_external_data(zP, tG)
-% Tự ước lượng trạng thái đầu cho dữ liệu nhóm khác (không cần đứng yên hay vGPS)
-m = min(size(zP,1), 6);
-if m >= 3
-  dtG = diff(tG(1:m));
-  vSeg = diff(zP(1:m,:), 1, 1) ./ dtG;
-  v0 = median(vSeg, 1)';
-  pBack = zP(2,:)' - v0 * tG(2);
-  if norm(zP(1,:)' - pBack) > 8
-    x0.p = pBack;
-  else
-    x0.p = zP(1,:)' - v0 * tG(1);
-  end
-elseif m == 2 && (tG(2) - tG(1)) > 0.05
-  v0 = (zP(2,:) - zP(1,:))' / (tG(2) - tG(1));
-  x0.p = zP(1,:)' - v0 * tG(1);
+% Tự ước lượng trạng thái đầu cho dữ liệu nhóm khác (miễn nhiễm outlier ở t = 0)
+zMed = movmedian(zP, min(5, size(zP,1)), 1);
+x0.p = zMed(1,:)';
+m = min(size(zMed,1), 4);
+if m >= 2 && (tG(m) - tG(1)) > 0.05
+  x0.v = (zMed(m,:) - zMed(1,:))' / (tG(m) - tG(1));
 else
-  v0 = zeros(3,1);
-  x0.p = zP(1,:)';
+  x0.v = zeros(3,1);
 end
-x0.v = v0;
-vh = hypot(v0(1), v0(2));
-if vh > 0.5
-  yaw0   = atan2(v0(2), v0(1));
-  pitch0 = -atan2(v0(3), vh);
-  x0.R = Frames.euler2rotm(0, pitch0, yaw0);
-else
-  x0.R = eye(3);
-end
-sigR  = deg2rad([15 15 45]);
+x0.R = eye(3);
+sigR  = deg2rad([20 20 60]);
 sigP0 = [4 4 6];
 sigV0 = [3 3 3];
 end
