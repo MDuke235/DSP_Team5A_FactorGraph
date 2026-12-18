@@ -23,7 +23,7 @@ This is only the initial plan. Record all changes in the work log.
 | Data generator (trajectory, IMU/GPS noise models) | Tạ Minh Đức | Trần Nguyễn Hà Lan |
 | Algorithm (factor graph, LM solver, robust kernels) | Trần Nguyễn Hà Lan | Tạ Minh Đức |
 | Evaluator/testing (validator, metrics, challenge data) | Trương Công Đức | Bùi Duy Thái, Tạ Minh Đức |
-| Documentation/demo (report, web, poster A3, logs) | Trần Nguyễn Hà Lan | Tạ Minh Đức, Bùi Duy Thái |
+| Documentation/demo (report, web, poster A3, logs) | Bùi Duy Thái | Trần Nguyễn Hà Lan, Tạ Minh Đức, Trương Công Đức |
 
 ## Phase-1 domain knowledge allocation
 
