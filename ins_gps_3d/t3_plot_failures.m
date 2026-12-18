@@ -40,7 +40,8 @@ for i = 1:numel(R)
   legend({'roll', 'pitch', 'yaw'}, 'Location', 'northeast');
 
   try, set(f, 'Name', r.name); catch, end
-  saveas(f, fullfile(outDir, [r.name '_baseline_failure.png'])); close(f);
+  drawnow;
+  exportgraphics(f, fullfile(outDir, [r.name '_baseline_failure.png']), 'Resolution', 120); close(f);
 end
 
 % ---- hình tổng hợp RMSE các kịch bản ----
