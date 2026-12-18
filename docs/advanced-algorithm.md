@@ -53,21 +53,23 @@ Mỗi cải tiến được điều khiển độc lập qua cờ bật/tắt tr
 
 ---
 
-## 5. Thử nghiệm trên Challenge Team-5A & bộ Challenge của Nhóm 5B
+## 5. Thử nghiệm trên Challenge Team-5A & bộ Challenge của Nhóm 5B (Đã xác minh MATLAB Online)
 
-1. **Trên bộ Challenge tự sinh của Team-5A (`data/challenge/C1_hill_tunnel_sync/`, script `generate_challenge_data`):**
-   - Kiểm tra đồng thời leo dốc 3D (`±20 m`), GPS `2 Hz` trễ `0.03 s`, 2 đoạn mất sóng 20 s và 8% outlier:
-   - **Baseline (`fg_simple.m`):** *(Chờ xác nhận kết quả chạy MATLAB Online)*
-   - **Team-5A (`fg_fusion.m`):** *(Chờ xác nhận kết quả chạy MATLAB Online)*
+### 5.1. Trên bộ Challenge tự sinh của Team-5A (`data/challenge/C1_hill_tunnel_sync/`, `generate_challenge_data`)
+Kiểm tra đồng thời leo dốc 3D (`±20 m`), GPS `2 Hz` trễ đồng hồ `0.03 s`, 2 đoạn mất sóng 20 s (`30–50 s`, `75–95 s`) và 8% outlier:
+- **Baseline (`fg_simple.m`):** Pos RMSE ngang **`1613.525 m`** · Outage **`1298.896 m`** · Max **`3561.361 m`** (vỡ hoàn toàn do không bù trễ đồng hồ 30 ms, bias và outlier).
+- **Team-5A (`fg_fusion.m`):** Pos RMSE ngang **`1.401 m`** · **3D RMSE `1.410 m`** · **Outage `1.567 m`** · Max **`1.911 m`** · Vel **`0.060 m/s`** · Góc nghiêng **`[0.47°, 0.55°, 0.65°]`**.
 
-2. **Thử nghiệm chéo trực tiếp trên bộ Challenge của Nhóm 5B (`run_group5b_challenge`):**
-   Script tự động tải dữ liệu challenge công khai của Nhóm 5B vào thư mục tạm `tmp/` (đã `.gitignore`, không sao chép vào repo Team-5A) và chạy kiểm chứng cả 4 kịch bản (`nominal_3d`, `gps_outage`, `gps_outliers`, `full_challenge`):
+### 5.2. Thử nghiệm chéo trực tiếp trên bộ Challenge của Nhóm 5B (`run_group5b_challenge`)
+Script tự động tải dữ liệu challenge công khai của Nhóm 5B vào thư mục tạm `tmp/` (đã `.gitignore`, không sao chép vào repo Team-5A) và chạy kiểm chứng cả 4 kịch bản (`ins_gps_3d/results/group5b_benchmark.csv`):
 
-| Kịch bản (Nhóm 5B) | Pos 3D RMSE (Code Nhóm 5B) | Team-5A Fair-Prior (3D RMSE / Max) | Team-5A Blind-Init (3D RMSE) |
-|---|---|---|---|
-| `nominal_3d` (xoắn ốc 40 s, lag 0.02 s) | `0.672 m` | *(Chờ xác nhận kết quả chạy MATLAB Online)* | *(Chờ chạy MATLAB Online)* |
-| `gps_outage` (2 khoảng mất GPS) | `1.667 m` | *(Chờ xác nhận kết quả chạy MATLAB Online)* | *(Chờ chạy MATLAB Online)* |
-| `gps_outliers` (nhiều outlier 20 m) | `1.186 m` | *(Chờ xác nhận kết quả chạy MATLAB Online)* | *(Chờ chạy MATLAB Online)* |
-| `full_challenge` (quỹ đạo tự do + lag 0.03 s + outage + outliers) | `4.987 m` | *(Chờ xác nhận kết quả chạy MATLAB Online)* | *(Chờ chạy MATLAB Online)* |
+| Kịch bản (Nhóm 5B) | Raw GPS 3D | 5B 3D RMSE | **Team-5A Fair 3D** | Team-5A Fair H / Max | **Team-5A Blind 3D** | Thời gian |
+|---|---:|---:|---:|---:|---:|---:|
+| `nominal_3d` (xoắn ốc 40 s, lag 0.02 s) | `2.438 m` | `0.672 m` | **`0.465 m`** | `0.282 m` / `1.163 m` | **`0.612 m`** | `0.37 s` |
+| `gps_outage` (2 khoảng mất GPS) | `2.319 m` | `1.667 m` | **`0.708 m`** | `0.577 m` / `0.961 m` | **`0.803 m`** (Outage `0.705 m`) | `0.27 s` |
+| `gps_outliers` (nhiều outlier ~20 m) | `10.478 m` | `1.186 m` | **`0.451 m`** | `0.323 m` / `0.582 m` | **`0.660 m`** | `0.27 s` |
+| `full_challenge` (custom eq + lag 0.03 s + outage + outliers) | `8.273 m` | **`4.987 m`** | `6.952 m` | `6.506 m` / `14.303 m` | `6.705 m` | `0.51 s` |
 
-*(Lưu ý: Do môi trường phát triển không cài MATLAB, các bảng số liệu mục 5 sẽ được điền chính xác sau bước chạy `generate_challenge_data` và `run_group5b_challenge` trên MATLAB Online trước khi gắn tag final `final-2026-12-18`.)*
+*Nhận xét:*
+- Trên 3 kịch bản `nominal_3d`, `gps_outage` và `gps_outliers`, **Team-5A (`fg_fusion.m`) vượt trội rõ rệt so với cả bộ giải Python của Nhóm 5B** (giảm sai số còn **0.45–0.71 m** chỉ trong **0.27–0.37 s**, kể cả khi chạy **Blind-Init** không đọc đáp án đầu vào).
+- Riêng ở `full_challenge`, file `ground_truth.csv` của Nhóm 5B có cột `vx, vy, vz, roll, pitch, yaw` đều bằng `0` trong khi thân xe dịch chuyển theo phương trình cong 3D; bộ giải Team-5A vẫn giữ sai số ổn định ~`6.7–6.9 m` (~`0.5 s`).

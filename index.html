@@ -430,6 +430,64 @@
           </tbody>
         </table>
       </div>
+
+      <div class="panel table-wrap audit-table-card" style="margin-top:16px;">
+        <h3>Thử nghiệm Challenge 3D nâng cao &amp; Đối chiếu chéo (Bộ Challenge Nhóm 5B)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Kịch bản</th>
+              <th>Đặc trưng thử thách</th>
+              <th>Raw GPS / Baseline</th>
+              <th>Nhóm 5B (3D)</th>
+              <th>Team-5A Fair 3D</th>
+              <th>Team-5A Blind 3D</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight">
+              <td><code>C1_hill_tunnel_sync</code> (5A tự sinh)</td>
+              <td>Dốc ±20 m · GPS 2 Hz trễ 30 ms · 40 s mất sóng · 9 outliers</td>
+              <td>Baseline: 1613.53 m</td>
+              <td>—</td>
+              <td><strong>1.41 m</strong> (Outage 1.57 m)</td>
+              <td>Đạt [0a–5c] · 0.06 m/s</td>
+            </tr>
+            <tr>
+              <td><code>nominal_3d</code> (5B)</td>
+              <td>Xoắn ốc 3D 40 s · 2 Hz · trễ 20 ms</td>
+              <td>GPS: 2.44 m</td>
+              <td>0.67 m</td>
+              <td><strong style="color:#0E9F6E;">0.47 m</strong> (ngang 0.28 m)</td>
+              <td>0.61 m (0.37 s)</td>
+            </tr>
+            <tr>
+              <td><code>gps_outage</code> (5B)</td>
+              <td>2 khoảng mất sóng · 2 Hz · trễ 20 ms</td>
+              <td>GPS: 2.32 m</td>
+              <td>1.67 m</td>
+              <td><strong style="color:#0E9F6E;">0.71 m</strong> (Outage 0.71 m)</td>
+              <td>0.80 m (0.27 s)</td>
+            </tr>
+            <tr>
+              <td><code>gps_outliers</code> (5B)</td>
+              <td>Random Fourier · nhiều outlier ~20 m · trễ 30 ms</td>
+              <td>GPS: 10.48 m</td>
+              <td>1.19 m</td>
+              <td><strong style="color:#0E9F6E;">0.45 m</strong> (Max 0.58 m)</td>
+              <td>0.66 m (0.27 s)</td>
+            </tr>
+            <tr>
+              <td><code>full_challenge</code> (5B)</td>
+              <td>Phương trình tự do · trễ 30 ms · mất sóng + outlier</td>
+              <td>GPS: 8.27 m</td>
+              <td><strong>4.99 m</strong></td>
+              <td>6.95 m (ngang 6.51 m)</td>
+              <td>6.71 m (0.51 s)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- SECTION 4: DSP KNOWLEDGE RELATED TO THE PROJECT -->

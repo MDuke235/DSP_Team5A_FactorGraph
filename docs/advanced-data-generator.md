@@ -51,6 +51,7 @@ Tiếp thu các điểm thử thách thực tế từ bộ dữ liệu của Nh�
 - **Quỹ đạo 3D dốc đồi:** Hình số 8 kết hợp biên độ độ cao `hillHeight = 20 m` (pitch/roll thay đổi liên tục).
 - **Lệch đồng bộ thời gian & tần số GPS:** GPS phát ở **`2 Hz`** và trễ đồng hồ **`timeOffset = 0.03 s`** (các thuật toán khớp thời gian cứng hoặc bỏ qua trễ sẽ rơi toàn bộ mẫu GPS).
 - **Mất sóng kép + Outlier dày:** 2 khoảng mất GPS liên tiếp (`30–50 s` và `75–95 s`, tổng `40 s`), mật độ outlier **`8%`** (`15–40 m`), lever arm 3 trục `[0.35, -0.12, 0.50] m`, kết hợp IMU `consumer` 6 thành phần sai số và nhiễu GPS tương quan AR-1.
+- **Kết quả kiểm định thực tế trên MATLAB Online (`[0a]–[5c]` đều ĐẠT):** `159` mẫu GPS, `9` outliers (max `36.61 m`), mất sóng đúng `40 s` (`0` mẫu lọt), vòng kín IMU lý tưởng 120 s trên địa hình dốc đồi lệch tối đa **`0.001418 m`**, mức nhiễu Acc `0.959×`, Gyro `1.012×`, GPS ngang `0.931×`.
 
 ---
 
