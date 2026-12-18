@@ -4,9 +4,9 @@
 %  Chạy từ thư mục ins_gps_3d/:
 %    >> generate_challenge_data
 %
-%  Tham khảo các yếu tố thử thách từ nhóm 5B (địa hình dốc 3D rõ rệt, GPS 2 Hz,
-%  trễ đồng bộ thời gian GPS 30 ms, mất sóng GPS kép) kết hợp với mô hình
-%  IMU 6 thành phần sai số & nhiễu GPS tương quan Gauss-Markov của Team-5A.
+%  Kết hợp các yếu tố thử thách 3D tổng hợp (địa hình dốc ±20 m, GPS 2 Hz,
+%  trễ đồng bộ thời gian GPS 30 ms, mất sóng GPS kép) cùng mô hình IMU
+%  6 thành phần sai số & nhiễu GPS tương quan Gauss-Markov của Team-5A.
 % =========================================================================
 clear; clc; close all;
 

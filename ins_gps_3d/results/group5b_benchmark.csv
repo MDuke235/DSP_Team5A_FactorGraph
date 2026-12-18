@@ -1,5 +1,0 @@
-scenario,raw_gps_rmse3,group5b_rmse3,team5a_fair_rmse3,team5a_fair_rmseH,team5a_fair_max3,team5a_fair_outage3,team5a_blind_rmse3,team5a_blind_max3,solve_sec
-nominal_3d,2.4375,0.6720,0.4651,0.2822,1.1626,NaN,0.6123,0.8497,0.371
-gps_outage,2.3186,1.6670,0.7082,0.5774,0.9606,0.7052,0.8035,1.5091,0.271
-gps_outliers,10.4776,1.1860,0.4507,0.3233,0.5818,NaN,0.6604,1.3036,0.274
-full_challenge,8.2732,4.9870,6.9523,6.5057,14.3034,12.6328,6.7054,14.3048,0.515

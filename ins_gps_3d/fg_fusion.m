@@ -36,7 +36,7 @@ if nargin < 4, opts = struct(); end
 opts = fg_options(opts);
 g = [0; 0; -9.81];
 
-%% ---------- 1) Đọc dữ liệu (hỗ trợ cả Team-5A và định dạng nhóm khác / 5B) ----------
+%% ---------- 1) Đọc dữ liệu (hỗ trợ cả Team-5A và định dạng nhóm khác) ----------
 imuM = dlmread(imu_file, ',', 1, 0);
 gpsM = dlmread(gps_file, ',', 1, 0);
 cfg  = jsondecode(fileread(config_file));
@@ -61,9 +61,9 @@ else
     tG = tG - cfg.gps_time_offset_s;      % bù độ lệch đồng bộ thời gian GPS (nếu có)
   end
   if isfield(cfg, 'gps_hz') && cfg.gps_hz > 0
-    opts.nodeRate = cfg.gps_hz;           % tự khớp tần số nút theo GPS (vd 2 Hz với 5B)
+    opts.nodeRate = cfg.gps_hz;           % tự khớp tần số nút theo GPS (vd 1 hoặc 2 Hz)
   end
-  zP = gpsM(:,2:4);                       % dữ liệu nhóm 5B đã ở hệ ENU [x, y, z]
+  zP = gpsM(:,2:4);                       % dữ liệu định dạng ngoài ở hệ ENU [x, y, z]
   if size(gpsM,2) >= 10
     zV = gpsM(:,8:10);
   else
@@ -101,7 +101,7 @@ if isTeam5A
     x0 = opts.x0;  sigR = deg2rad([1 1 2]);          % giống baseline
   end
 else
-  bg0 = zeros(3,1);                                  % nhóm 5B không đứng yên đầu hành trình
+  bg0 = zeros(3,1);                                  % định dạng ngoài có thể không đứng yên đầu hành trình
   sigBg0 = max(opts.sigBg0, 0.05);
   sigBa0 = max(opts.sigBa0, 0.5);
   if isempty(opts.x0)
@@ -142,7 +142,7 @@ else
   sW = max(reshape(cfg.gps_noise_std, 1, 3), 0.05);
   sC = [0.01 0.01 0.01];
   phi = 0.5;
-  opts.useCorr = false;                              % nhóm 5B dùng nhiễu GPS trắng
+  opts.useCorr = false;                              % định dạng ngoài dùng nhiễu GPS trắng
   sVel = 0.2;
   if isfield(cfg, 'lever_arm_b')
     leverCfg = reshape(cfg.lever_arm_b, 3, 1);
@@ -189,7 +189,7 @@ if isTeam5A
   end
   [X, cost, it, H] = lm_solve(X, f, K, opts.maxIter);
 else
-  % Ngoại lai dày hoặc không đứng yên (nhóm 5B): khởi tạo quỹ đạo bằng trung vị GPS
+  % Định dạng ngoài (ngoại lai dày hoặc không đứng yên): khởi tạo quỹ đạo bằng trung vị GPS
   % rồi giải GNC 2 bước (Cauchy rộng trước cho bias hội tụ, sau đó thắt Cauchy chuẩn)
   zP_med = movmedian(zP, min(5, size(zP,1)), 1);
   [uT, ia] = unique(tN(gNode), 'stable');

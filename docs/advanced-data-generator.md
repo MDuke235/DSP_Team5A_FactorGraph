@@ -46,8 +46,8 @@ Gia tốc kế đo lực riêng $\tilde{\mathbf{f}}_b = R_{wb}^T(\mathbf{a}_w - 
 
 Ngoài 4 kịch bản chính, hàm `generate_scenario_suite.m` còn mở rộng bộ Monte Carlo với 10 bộ seed (`201–210`) cho mỗi kịch bản `S2, S3, S4` (tổng 30 lượt thử).
 
-### 3.2. Bộ Challenge nâng cao của Team-5A (`C1_hill_tunnel_sync`, tham khảo hướng thử thách Nhóm 5B)
-Tiếp thu các điểm thử thách thực tế từ bộ dữ liệu của Nhóm 5B (động học thay đổi độ cao 3D mạnh, GPS 2 Hz kèm trễ đồng bộ thời gian, và nhiều khoảng mất sóng), Team-5A bổ sung trường `cfg.gps.timeOffset` vào bộ sinh (`default_config.m`, `gps_generate.m`) và tạo thêm kịch bản Challenge tổng hợp **`data/challenge/C1_hill_tunnel_sync/`** (`seed = 202605`, dài `120 s`):
+### 3.2. Bộ Challenge nâng cao của Team-5A (`C1_hill_tunnel_sync`)
+Nhằm tăng cường độ khó với động học thay đổi độ cao 3D rõ rệt, GPS tần số 2 Hz có trễ đồng bộ thời gian và nhiều khoảng mất sóng liên tiếp, Team-5A bổ sung trường `cfg.gps.timeOffset` vào bộ sinh (`default_config.m`, `gps_generate.m`) và tạo thêm kịch bản Challenge tổng hợp **`data/challenge/C1_hill_tunnel_sync/`** (`seed = 202605`, dài `120 s`):
 - **Quỹ đạo 3D dốc đồi:** Hình số 8 kết hợp biên độ độ cao `hillHeight = 20 m` (pitch/roll thay đổi liên tục).
 - **Lệch đồng bộ thời gian & tần số GPS:** GPS phát ở **`2 Hz`** và trễ đồng hồ **`timeOffset = 0.03 s`** (các thuật toán khớp thời gian cứng hoặc bỏ qua trễ sẽ rơi toàn bộ mẫu GPS).
 - **Mất sóng kép + Outlier dày:** 2 khoảng mất GPS liên tiếp (`30–50 s` và `75–95 s`, tổng `40 s`), mật độ outlier **`8%`** (`15–40 m`), lever arm 3 trục `[0.35, -0.12, 0.50] m`, kết hợp IMU `consumer` 6 thành phần sai số và nhiễu GPS tương quan AR-1.

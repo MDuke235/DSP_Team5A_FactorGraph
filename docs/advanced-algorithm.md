@@ -1,6 +1,6 @@
 # Tài liệu Algorithm — Factor Graph INS/GPS 3D nâng cấp (Team-5A)
 
-> Ngày hoàn thiện: 18.12.2026 · Mã nguồn chính: `ins_gps_3d/fg_fusion.m` · Thử nghiệm chéo 5B: `ins_gps_3d/run_group5b_challenge.m`
+> Ngày hoàn thiện: 18.12.2026 · Mã nguồn chính: `ins_gps_3d/fg_fusion.m` · Challenge tổng hợp: `ins_gps_3d/generate_challenge_data.m`
 
 ---
 
@@ -25,12 +25,12 @@ Mỗi cải tiến được điều khiển độc lập qua cờ bật/tắt tr
 
 ---
 
-## 3. Nâng cấp tương thích đa định dạng (Xử lý dữ liệu nhóm khác / Nhóm 5B)
+## 3. Nâng cấp tương thích đa định dạng (Xử lý dữ liệu nhóm khác)
 Để đảm bảo `fg_fusion.m` chạy được dữ liệu ngoài bộ chuẩn Team-5A mà không cần sửa bằng tay:
-- **Tự nhận diện schema JSON/CSV:** Tự phân biệt định dạng Team-5A (`lla` + `vENU` + `imuGrade`) và định dạng ngoài (như **Nhóm 5B**: tọa độ GPS trực tiếp ở hệ ENU `[t, x, y, z]`, không có cột vận tốc GPS, tham số nhiễu đọc trực tiếp từ `metadata.json`).
-- **Tự bù trễ đồng bộ thời gian GPS (`gps_time_offset_s`):** Khi file metadata khai báo độ lệch đồng hồ GPS (ví dụ `0.02–0.03 s` ở bộ challenge 5B), thuật toán tự dịch mốc thời gian `tG = tG - gps_time_offset_s` trước khi khớp nút đồ thị.
-- **Tự thích ứng tần số nút (`nodeRate`):** Tự động điều chỉnh nhịp nút đồ thị theo `gps_hz` (ví dụ `1 Hz` cho Team-5A và `2 Hz` cho Nhóm 5B) mà vẫn giữ nguyên phép preintegration liên tục trên `dt = 0.01 s` và xuất dày `100 Hz` (`dense_output`).
-- **Tự khởi tạo mù cho hành trình đang chuyển động (`init_external_data`):** Khi xe không có pha đứng yên 5 s đầu hoặc không có vận tốc GPS, thuật toán tự suy vận tốc đầu theo trung vị sai phân các mẫu GPS đầu tiên (miễn nhiễm outlier tại $t=0$), ước lượng hướng chạy `yaw/pitch` ban đầu và nới lỏng prior để LM hội tụ.
+- **Tự nhận diện schema JSON/CSV:** Tự phân biệt định dạng Team-5A (`lla` + `vENU` + `imuGrade`) và định dạng ngoài (tọa độ GPS trực tiếp ở hệ ENU `[t, x, y, z]`, không có cột vận tốc GPS, tham số nhiễu đọc trực tiếp từ `metadata.json`).
+- **Tự bù trễ đồng bộ thời gian GPS (`gps_time_offset_s` / `timeOffset`):** Khi file cấu hình khai báo độ lệch đồng hồ GPS (ví dụ `0.02–0.03 s`), thuật toán tự dịch mốc thời gian trước khi khớp nút đồ thị.
+- **Tự thích ứng tần số nút (`nodeRate`):** Tự động điều chỉnh nhịp nút đồ thị theo `gps_hz` / `gps.fs` (ví dụ `1 Hz` hoặc `2 Hz`) mà vẫn giữ nguyên phép preintegration liên tục trên `dt = 0.01 s` và xuất dày `100 Hz` (`dense_output`).
+- **Tự khởi tạo cho hành trình đang chuyển động (`init_external_data` + GNC 2 bước):** Khi xe không có pha đứng yên 5 s đầu hoặc không có vận tốc GPS, thuật toán tự lọc trung vị GPS, dò hướng yaw với IMU và giải Levenberg–Marquardt 2 bước (Cauchy rộng trước rồi siết chuẩn `2.5σ`) để miễn nhiễm outlier dày.
 - **Điều chỉnh chuẩn hóa Hessian (`sc`):** Cân chỉnh thang đo đường chéo ma trận thông tin trước khi nghịch đảo để tính độ bất định `sigP` ổn định ngay cả khi IMU gần như lý tưởng (tránh cảnh báo `badly scaled`).
 
 ---
@@ -53,23 +53,10 @@ Mỗi cải tiến được điều khiển độc lập qua cờ bật/tắt tr
 
 ---
 
-## 5. Thử nghiệm trên Challenge Team-5A & bộ Challenge của Nhóm 5B (Đã xác minh MATLAB Online)
+## 5. Thử nghiệm trên kịch bản Challenge Team-5A (`C1_hill_tunnel_sync`, Đã xác minh MATLAB Online)
+Kiểm tra đồng thời leo dốc 3D (`±20 m`), GPS `2 Hz` trễ đồng hồ `0.03 s`, 2 đoạn mất sóng 20 s (`30–50 s`, `75–95 s`) và 8% outlier (sinh bằng `generate_challenge_data` tại `data/challenge/C1_hill_tunnel_sync/`):
 
-### 5.1. Trên bộ Challenge tự sinh của Team-5A (`data/challenge/C1_hill_tunnel_sync/`, `generate_challenge_data`)
-Kiểm tra đồng thời leo dốc 3D (`±20 m`), GPS `2 Hz` trễ đồng hồ `0.03 s`, 2 đoạn mất sóng 20 s (`30–50 s`, `75–95 s`) và 8% outlier:
-- **Baseline (`fg_simple.m`):** Pos RMSE ngang **`1613.525 m`** · Outage **`1298.896 m`** · Max **`3561.361 m`** (vỡ hoàn toàn do không bù trễ đồng hồ 30 ms, bias và outlier).
-- **Team-5A (`fg_fusion.m`):** Pos RMSE ngang **`1.401 m`** · **3D RMSE `1.410 m`** · **Outage `1.567 m`** · Max **`1.911 m`** · Vel **`0.060 m/s`** · Góc nghiêng **`[0.47°, 0.55°, 0.65°]`**.
-
-### 5.2. Thử nghiệm chéo trực tiếp trên bộ Challenge của Nhóm 5B (`run_group5b_challenge`)
-Script tự động tải dữ liệu challenge công khai của Nhóm 5B vào thư mục tạm `tmp/` (đã `.gitignore`, không sao chép vào repo Team-5A) và chạy kiểm chứng cả 4 kịch bản (`ins_gps_3d/results/group5b_benchmark.csv`):
-
-| Kịch bản (Nhóm 5B) | Raw GPS 3D | 5B 3D RMSE | **Team-5A Fair 3D** | Team-5A Fair H / Max | **Team-5A Blind 3D** | Thời gian |
-|---|---:|---:|---:|---:|---:|---:|
-| `nominal_3d` (xoắn ốc 40 s, lag 0.02 s) | `2.438 m` | `0.672 m` | **`0.465 m`** | `0.282 m` / `1.163 m` | **`0.612 m`** | `0.37 s` |
-| `gps_outage` (2 khoảng mất GPS) | `2.319 m` | `1.667 m` | **`0.708 m`** | `0.577 m` / `0.961 m` | **`0.803 m`** (Outage `0.705 m`) | `0.27 s` |
-| `gps_outliers` (nhiều outlier ~20 m) | `10.478 m` | `1.186 m` | **`0.451 m`** | `0.323 m` / `0.582 m` | **`0.660 m`** | `0.27 s` |
-| `full_challenge` (custom eq + lag 0.03 s + outage + outliers) | `8.273 m` | **`4.987 m`** | `6.952 m` | `6.506 m` / `14.303 m` | `6.705 m` | `0.51 s` |
-
-*Nhận xét:*
-- Trên 3 kịch bản `nominal_3d`, `gps_outage` và `gps_outliers`, **Team-5A (`fg_fusion.m`) vượt trội rõ rệt so với cả bộ giải Python của Nhóm 5B** (giảm sai số còn **0.45–0.71 m** chỉ trong **0.27–0.37 s**, kể cả khi chạy **Blind-Init** không đọc đáp án đầu vào).
-- Riêng ở `full_challenge`, file `ground_truth.csv` của Nhóm 5B có cột `vx, vy, vz, roll, pitch, yaw` đều bằng `0` trong khi thân xe dịch chuyển theo phương trình cong 3D; bộ giải Team-5A vẫn giữ sai số ổn định ~`6.7–6.9 m` (~`0.5 s`).
+| Phương pháp | Pos RMSE ngang | Pos RMSE 3D | Outage RMSE | Max ngang | Vận tốc &amp; Hướng |
+|---|---:|---:|---:|---:|---|
+| **Baseline (`fg_simple.m`)** | `1613.525 m` | — | `1298.896 m` | `3561.361 m` | Vỡ quỹ đạo (không xử lý trễ đồng hồ, bias, outlier) |
+| **Team-5A (`fg_fusion.m`)** | **`1.401 m`** | **`1.410 m`** | **`1.567 m`** | **`1.911 m`** | Vel **`0.060 m/s`** · Att **`[0.47°, 0.55°, 0.65°]`** |

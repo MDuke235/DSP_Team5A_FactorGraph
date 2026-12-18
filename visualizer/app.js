@@ -172,7 +172,7 @@
   renderPipeDetail('traj');
 
   // =========================================================================
-  // 2. UPGRADED 5B-STYLE DEMO RUNNER (PLOTLY 3D/2D + REAL BANDED FG SOLVER)
+  // 2. INTERACTIVE 3D DEMO RUNNER (PLOTLY 3D/2D + REAL BANDED FG SOLVER)
   // =========================================================================
   const REAL = window.REAL_DATASETS || {};
   const demoMode = document.getElementById('demoMode');
