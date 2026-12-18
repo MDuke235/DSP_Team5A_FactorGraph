@@ -66,10 +66,13 @@ for j = 1:size(prm.outages,1)
   valid = valid & ~(tg >= prm.outages(j,1) & tg <= prm.outages(j,2));
 end
 
+tOff = 0;
+if isfield(prm, 'timeOffset'), tOff = prm.timeOffset; end
+
 %% Đổi ENU -> vĩ độ, kinh độ, độ cao (dùng Phần 4)
 lla = Frames.enu2lla(enu, lla0);
 
-gps = struct('t',tg(valid), 'enu',enu(valid,:), 'lla',lla(valid,:), ...
+gps = struct('t',tg(valid) + tOff, 'enu',enu(valid,:), 'lla',lla(valid,:), ...
              'vel',vel(valid,:), 'isOutlier',isOut(valid), ...
              'enu_true',pAnt(valid,:), 'idxIMU',idx(valid), 'prm',prm);
 end

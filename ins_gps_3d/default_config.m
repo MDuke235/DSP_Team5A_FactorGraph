@@ -43,6 +43,7 @@ cfg.gps.outlierMin  = 15;       % độ lệch outlier nhỏ nhất [m]
 cfg.gps.outlierMax  = 40;       % độ lệch outlier lớn nhất [m]
 cfg.gps.leverArm    = [0.3 0 0.5];  % ăng-ten lệch so với IMU, hệ body [m]
 cfg.gps.outages     = [40 55];  % các khoảng mất sóng [bắt đầu kết thúc; ...] [s]
+cfg.gps.timeOffset  = 0;        % trễ đồng bộ thời gian GPS [s]
 
 % ---------- Phần 4: tọa độ & xuất file ----------
 cfg.lla0      = [21.0049 105.8433 20];  % gốc ENU (vĩ độ, kinh độ, độ cao)

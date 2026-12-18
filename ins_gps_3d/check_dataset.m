@@ -12,6 +12,18 @@ function rep = check_dataset(traj, imu, gps, cfg)
 fprintf('\n================ KIỂM TRA DATA SET: %s ================\n', cfg.name);
 rep = struct();
 
+%% [0] Kiểm tra tính hợp lệ cơ bản (không NaN/Inf, đúng kích thước, nhịp lấy mẫu đều)
+valsOk = all(isfinite(traj.pos(:))) && all(isfinite(traj.vel(:))) && ...
+         all(isfinite(imu.acc(:))) && all(isfinite(imu.gyro(:))) && ...
+         all(isfinite(gps.enu(:))) && all(isfinite(gps.vel(:)));
+report('[0a] Không có NaN / Inf trong toàn bộ dữ liệu', double(valsOk), 'bool', valsOk);
+
+N = numel(traj.t);  M = numel(gps.t);
+dimOk = isequal(size(imu.acc), [N 3]) && isequal(size(imu.gyro), [N 3]) && ...
+        isequal(size(gps.enu), [M 3]) && isequal(size(gps.vel),  [M 3]);
+dtErr = max(abs(diff(imu.t) - 1/traj.fs));
+report('[0b] Đúng kích thước N x 3 / M x 3 và nhịp IMU đều', dtErr, 's', dimOk && dtErr < 1e-6);
+
 %% [1] Đổi hệ tọa độ đi rồi về
 enu  = (rand(500,3) - 0.5) .* [10000 10000 500];
 back = Frames.lla2enu(Frames.enu2lla(enu, cfg.lla0), cfg.lla0);
@@ -59,6 +71,21 @@ if ~isempty(gps.t)
          expH==0 || abs(rep.gpsNoiseRatio-1) < 0.4);
   fprintf('     Số mẫu GPS: %d, outlier: %d, mất sóng: %d s\n', numel(gps.t), sum(gps.isOutlier), ...
           round(sum(diff(cfg.gps.outages,1,2))));
+
+  tOff = 0;
+  if isfield(cfg.gps, 'timeOffset'), tOff = cfg.gps.timeOffset; end
+  inOutage = false(numel(gps.t), 1);
+  for j = 1:size(cfg.gps.outages, 1)
+    tg = gps.t - tOff;
+    inOutage = inOutage | (tg >= cfg.gps.outages(j,1) & tg <= cfg.gps.outages(j,2));
+  end
+  report('[5b] Không có mẫu GPS lọt vào khoảng mất sóng', sum(inOutage), 'mẫu', ~any(inOutage));
+  if any(gps.isOutlier)
+    eOut = sqrt(sum((gps.enu(gps.isOutlier,1:2) - gps.enu_true(gps.isOutlier,1:2)).^2, 2));
+    outOk = min(eOut) >= max(0, cfg.gps.outlierMin - 10) && max(eOut) <= cfg.gps.outlierMax + 15;
+    report(sprintf('[5c] Biên độ %d outlier khớp dải [%.0f, %.0f] m', ...
+           numel(eOut), cfg.gps.outlierMin, cfg.gps.outlierMax), max(eOut), 'm', outOk);
+  end
 end
 fprintf('=====================================================================\n');
 end
