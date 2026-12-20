@@ -101,10 +101,10 @@
       <div class="panel card-pad">
         <h3>Kiến trúc hệ thống</h3>
         <div class="repo-map-grid">
-          <div><code>Bộ giải &amp; Mô phỏng 3D</code><span>Sinh quỹ đạo, mô phỏng cảm biến, bộ giải nền, thuật toán chính 5 cải tiến và bộ chấm điểm.</span></div>
-          <div><code>4 Bộ dữ liệu chuẩn (S1–S4)</code><span>Kịch bản thử nghiệm 120 s (seed 2026) gồm tín hiệu IMU/GPS, cấu hình và đáp án tham chiếu.</span></div>
-          <div><code>Khung Baseline 2D</code><span>Mô hình tham chiếu 2D ban đầu theo chuẩn chung của môn học.</span></div>
-          <div><code>Tài liệu &amp; Kiểm chứng</code><span>Đặc tả cấu trúc dữ liệu, hướng dẫn bảo vệ và nhật ký kiểm định 10 tiêu chí đạt chuẩn.</span></div>
+          <div><code>Bộ giải &amp; Mô phỏng 3D</code><span>Sinh quỹ đạo, mô phỏng cảm biến, phân tích điểm vỡ Baseline (Task 3), thuật toán 5 cải tiến &amp; biên 3σ (Task 4).</span></div>
+          <div><code>4 Kịch bản chuẩn (S1–S4) + C1</code><span>Dữ liệu 120 s (seed 2026) và thử thách 3D đồi dốc + trễ đồng hồ <code>C1_hill_tunnel_sync</code>.</span></div>
+          <div><code>Baseline 2D &amp; Chuẩn CSV/JSON</code><span>Đọc/xuất cả <code>.mat</code> lẫn thư mục CSV/JSON (50 Hz / 2 Hz), tự khởi tạo từ GPS và xuất <code>estimated.csv</code> chạy chéo.</span></div>
+          <div><code>Tài liệu, Báo cáo &amp; Kiểm chứng</code><span>Đặc tả <code>BASELINE_SPEC.md</code>, báo cáo <code>final-report-factor-graph-3d.md</code> và kiểm định 10 tiêu chí đạt chuẩn.</span></div>
         </div>
       </div>
     </section>
@@ -464,6 +464,95 @@
           </tbody>
         </table>
       </div>
+
+      <div class="panel table-wrap audit-table-card" style="margin-top:16px;">
+        <h3>Phân tích điểm vỡ Baseline 3D (Task 3 · <code>fg_simple</code> trên S1–S4)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Kịch bản</th>
+              <th>Chỉ GPS ngang (m)</th>
+              <th>Baseline ngang (m)</th>
+              <th>Baseline dọc (m)</th>
+              <th>Baseline 3D (m)</th>
+              <th>Lúc mất GPS (m)</th>
+              <th>Yaw RMSE (°)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>S1_figure8_ideal</code></td>
+              <td>2.34</td>
+              <td>0.00</td>
+              <td>0.00</td>
+              <td>0.00</td>
+              <td>—</td>
+              <td>0.00°</td>
+            </tr>
+            <tr>
+              <td><code>S2_figure8_consumer</code></td>
+              <td>5.37</td>
+              <td>28.91</td>
+              <td>82.11</td>
+              <td>87.05</td>
+              <td>33.64 (max 48.58)</td>
+              <td>15.90°</td>
+            </tr>
+            <tr>
+              <td><code>S3_figure8_tunnel</code></td>
+              <td>5.73</td>
+              <td>42.89</td>
+              <td>90.90</td>
+              <td>100.51</td>
+              <td>73.73 (max 95.75)</td>
+              <td>18.18°</td>
+            </tr>
+            <tr>
+              <td><code>S4_figure8_outliers</code></td>
+              <td>8.44</td>
+              <td>26.76</td>
+              <td>73.62</td>
+              <td>78.33</td>
+              <td>—</td>
+              <td>18.36°</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel table-wrap audit-table-card" style="margin-top:16px;">
+        <h3>Kiểm thử tương thích Baseline 2D chuẩn CSV/JSON (50 Hz IMU / 2 Hz GPS)</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Bộ dữ liệu 2D</th>
+              <th>Định dạng &amp; cấu hình</th>
+              <th>GPS thô RMSE (m)</th>
+              <th>FG Keyframe RMSE (m)</th>
+              <th>FG IMU-rate RMSE (m)</th>
+              <th>Ghi chú kiểm chứng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight">
+              <td><strong>Chuẩn chung CSV/JSON (Figure-8, 30 s)</strong></td>
+              <td><code>imu.csv</code> 50 Hz · <code>gps.csv</code> 2 Hz · nhiễu trắng · tự khởi tạo GPS</td>
+              <td>1.759 m</td>
+              <td><strong style="color:#0E9F6E;">0.389 m</strong></td>
+              <td><strong style="color:#0E9F6E;">0.384 m (−78.2%)</strong></td>
+              <td>Yaw 0.31° · LM hội tụ 8 vòng · xuất <code>estimated.csv</code></td>
+            </tr>
+            <tr>
+              <td><strong>Team-5A Baseline 2D (<code>.mat</code>, 120 s)</strong></td>
+              <td>IMU 100 Hz · GPS 1 Hz · bias hằng + mất GPS 20 s (50–70 s)</td>
+              <td>~2.83 m</td>
+              <td><strong>0.781 m</strong></td>
+              <td>Outage: <strong>1.048 m</strong></td>
+              <td>Giữ nguyên tương thích ngược, ước lượng bias chính xác</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <!-- SECTION 4: DSP KNOWLEDGE RELATED TO THE PROJECT -->
@@ -732,10 +821,10 @@
           <aside class="panel status-panel">
             <h3>Checklist tình trạng repo hiện tại</h3>
             <ul class="status-list">
-              <li class="ok"><strong>Task 2 (Data &amp; Validation):</strong> Đã cập nhật nguồn datasheet MPU-6050/ADIS16490, bổ sung kiểm định <code>[0a]–[5c]</code> pass 100% trên MATLAB Online và ghi worklog.</li>
-              <li class="ok"><strong>Thuật toán 3D &amp; Benchmark:</strong> Bộ giải 5 cải tiến, kịch bản S1–S4 và Monte Carlo đã chạy khớp.</li>
-              <li class="warn"><strong>Thông tin nhóm:</strong> Đã cập nhật phần Task 2; các thành viên còn lại cần bổ sung phần phụ trách.</li>
-              <li class="warn"><strong>Báo cáo &amp; Slide:</strong> Cần hoàn thiện trước buổi bảo vệ.</li>
+              <li class="ok"><strong>Task 2 (Data &amp; Validation):</strong> Đã hoàn tất nguồn datasheet MPU-6050/ADIS16490, đặc tả <code>docs/BASELINE_SPEC.md</code>, kiểm định <code>[0a]–[5c]</code> pass 100% trên MATLAB Online và bộ thử thách 3D <code>C1_hill_tunnel_sync</code>.</li>
+              <li class="ok"><strong>Task 3 &amp; Task 4 (Baseline Failure &amp; Advanced 3D):</strong> Đã hoàn thiện báo cáo điểm vỡ Baseline (<code>ins_gps_3d/results_task3/</code>), bộ giải 3D nâng cao (<code>ins_gps_3d_advanced/</code>, độ phủ 3σ đạt 100%), Ablation S1–S4 và Monte Carlo 10 seed.</li>
+              <li class="ok"><strong>Tương thích Baseline 2D CSV/JSON:</strong> Đã nâng cấp <code>load_dataset.m</code> &amp; <code>fg_ins_gps_2d.m</code> đọc trực tiếp chuẩn 50 Hz / 2 Hz, bổ sung <code>export_estimate_csv.m</code> và <code>export_baseline_csv.m</code> (RMSE 0.384 m, giảm 78.2%).</li>
+              <li class="ok"><strong>Thông tin nhóm &amp; Báo cáo:</strong> Đã cập nhật đủ 4 thành viên trong <code>GROUP_INFO.md</code> và hoàn thiện báo cáo <code>reports/final-report-factor-graph-3d.md</code>.</li>
             </ul>
           </aside>
         </div>
