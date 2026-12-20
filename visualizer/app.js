@@ -215,6 +215,19 @@
   let simLastTs = 0;
   let lastLoggedSec = -1;
   let lastPlottedIdx = -1;
+  let lastPlot3dIdx = -1;
+  let plot3dInteractUntil = 0;
+
+  // Pause WebGL 3D restyles briefly while user zooms/orbits so zoom stays 60fps smooth
+  const plot3dEl = document.getElementById('plot3d');
+  if (plot3dEl) {
+    const bump3dInteract = () => { plot3dInteractUntil = performance.now() + 450; };
+    plot3dEl.addEventListener('wheel', bump3dInteract, { passive: true });
+    plot3dEl.addEventListener('pointerdown', bump3dInteract, { passive: true });
+    plot3dEl.addEventListener('pointermove', (e) => {
+      if (e.buttons) bump3dInteract();
+    }, { passive: true });
+  }
 
   function parseOutageString(str) {
     const clean = (str || '').trim();
@@ -331,16 +344,37 @@
       { type: 'scatter3d', mode: 'markers', name: 'Vị trí hiện tại', x: [curG[0]], y: [curG[1]], z: [curG[2]], marker: { color: '#121C2B', size: 6, line: { color: '#FFFFFF', width: 1.5 } }, showlegend: false },
     ];
 
+    // Compute fixed padded axis ranges so Plotly 3D never auto-rescales or jitters during zoom/playback
+    const allX = gtX.concat(gpsOk.map((g) => g[1]));
+    const allY = gtY.concat(gpsOk.map((g) => g[2]));
+    const allZ = gtZ.concat(gpsOk.map((g) => g[3]));
+    const minMaxPad = (arr, minHalf) => {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < arr.length; i++) {
+        if (arr[i] < lo) lo = arr[i];
+        if (arr[i] > hi) hi = arr[i];
+      }
+      const mid = 0.5 * (lo + hi);
+      const half = Math.max(minHalf, 0.5 * (hi - lo) * 1.12);
+      return [mid - half, mid + half];
+    };
+    const xRange = minMaxPad(allX, 15);
+    const yRange = minMaxPad(allY, 15);
+    const zRange = minMaxPad(allZ, 12);
+    const zSpan = zRange[1] - zRange[0];
+
     const layout3D = {
       margin: { l: 0, r: 0, t: 32, b: 44 },
       uirevision: 'keep-3d',
       legend: { orientation: 'h', y: -0.02, yanchor: 'top', x: 0.5, xanchor: 'center', font: { size: 11 } },
       scene: {
         dragmode: 'orbit',
-        xaxis: { title: 'Đông E (m)', gridcolor: '#E2E8F0' },
-        yaxis: { title: 'Bắc N (m)', gridcolor: '#E2E8F0' },
-        zaxis: { title: 'Lên U (m)', gridcolor: '#E2E8F0' },
-        aspectmode: 'data',
+        xaxis: { title: 'Đông E (m)', gridcolor: '#E2E8F0', range: xRange, autorange: false },
+        yaxis: { title: 'Bắc N (m)', gridcolor: '#E2E8F0', range: yRange, autorange: false },
+        zaxis: { title: 'Lên U (m)', gridcolor: '#E2E8F0', range: zRange, autorange: false },
+        aspectmode: 'manual',
+        aspectratio: { x: 1.3, y: 0.95, z: zSpan > 28 ? 0.78 : 0.55 },
+        camera: { eye: { x: 1.45, y: -1.45, z: 0.95 } },
       },
     };
 
@@ -369,13 +403,16 @@
     Plotly.react('plot2d', traces2D, layout2D, plotlyCfg);
   }
 
-  function updatePlotlyCursor(run, curIdx) {
+  function updatePlotlyCursor(run, curIdx, update3d) {
     if (!window.Plotly) return;
     const fgX = run.est.slice(0, curIdx + 1).map((p) => p[0]);
     const fgY = run.est.slice(0, curIdx + 1).map((p) => p[1]);
     const fgZ = run.est.slice(0, curIdx + 1).map((p) => p[2]);
     const curG = run.gt[curIdx];
-    Plotly.restyle('plot3d', { x: [fgX, [curG[0]]], y: [fgY, [curG[1]]], z: [fgZ, [curG[2]]] }, [4, 5]);
+    if (update3d) {
+      Plotly.restyle('plot3d', { x: [fgX, [curG[0]]], y: [fgY, [curG[1]]], z: [fgZ, [curG[2]]] }, [4, 5]);
+      lastPlot3dIdx = curIdx;
+    }
     Plotly.restyle('plot2d', { x: [fgX, [curG[0]]], y: [fgY, [curG[1]]] }, [4, 5]);
   }
 
@@ -586,7 +623,10 @@
     }
     lastLoggedSec = -1;
     lastPlottedIdx = Math.min(activeRun.t.length - 1, Math.max(0, Math.round(simTime / dtStep)));
+    lastPlot3dIdx = lastPlottedIdx;
     buildPlotlyPlots(activeRun, lastPlottedIdx);
+    drawDemoErr(activeRun, lastPlottedIdx);
+    updateCornerLivePanel(activeRun, lastPlottedIdx);
   }
 
   function renderDemoFrame(ts) {
@@ -602,12 +642,16 @@
         if (simTime > activeRun.duration) simTime = 0;
       }
       const curIdx = Math.min(activeRun.t.length - 1, Math.max(0, Math.round(simTime / dtStep)));
+      const canUpdate3d = performance.now() > plot3dInteractUntil;
       if (curIdx !== lastPlottedIdx) {
         lastPlottedIdx = curIdx;
-        updatePlotlyCursor(activeRun, curIdx);
+        updatePlotlyCursor(activeRun, curIdx, canUpdate3d);
+        drawDemoErr(activeRun, curIdx);
+        updateCornerLivePanel(activeRun, curIdx);
+      } else if (canUpdate3d && lastPlot3dIdx !== curIdx) {
+        // Catch up 3D curve once user finishes zooming/rotating
+        updatePlotlyCursor(activeRun, curIdx, true);
       }
-      drawDemoErr(activeRun, curIdx);
-      updateCornerLivePanel(activeRun, curIdx);
     }
     requestAnimationFrame(renderDemoFrame);
   }
@@ -648,7 +692,12 @@
   document.getElementById('demoStopBtn').addEventListener('click', () => {
     simTime = 0; simPlaying = false; lastLoggedSec = -1;
     demoPlayPauseBtn.textContent = 'Tiếp tục';
-    if (activeRun) { lastPlottedIdx = 0; updatePlotlyCursor(activeRun, 0); }
+    if (activeRun) {
+      lastPlottedIdx = 0;
+      updatePlotlyCursor(activeRun, 0, true);
+      drawDemoErr(activeRun, 0);
+      updateCornerLivePanel(activeRun, 0);
+    }
   });
   demoScrubber.addEventListener('input', () => {
     simTime = parseFloat(demoScrubber.value);
