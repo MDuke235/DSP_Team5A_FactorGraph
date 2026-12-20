@@ -38,13 +38,30 @@ ctx.acc  = data.imu.acc;
 ctx.gyro = data.imu.gyro;
 ctx.idx  = round((data.gps.t - data.imu.t(1)) * meta.imu_fs) + 1;  % IMU sample of each epoch
 ctx.K    = numel(ctx.idx);
-ctx.n    = 5*ctx.K + 3;
 ctx.z    = data.gps.pos;
 ctx.valid = logical(data.gps.valid(:)) & all(isfinite(data.gps.pos), 2);
 ctx.sigma_gps = meta.sigma_gps;
-ctx.x0_prior  = meta.init_state(:).';
-ctx.sigma_x0  = meta.init_sigma(:).';
-ctx.sigma_b   = 2 * [meta.bias_acc_sigma meta.bias_acc_sigma meta.bias_gyro_sigma];
+
+has_init = isfield(meta, 'init_state') && ~isempty(meta.init_state) && ...
+           isfield(meta, 'init_sigma') && ~isempty(meta.init_sigma);
+init_from_gps = (isfield(meta, 'init_from_gps') && logical(meta.init_from_gps)) || ~has_init;
+if has_init
+    ctx.x0_prior = meta.init_state(:).';
+    ctx.sigma_x0 = meta.init_sigma(:).';
+else
+    [ctx.x0_prior, ctx.sigma_x0] = default_init_from_gps(data.gps, ctx.valid, ctx.sigma_gps);
+end
+
+ba_sig = get_meta_num(meta, 'bias_acc_sigma', 0);
+bg_sig = get_meta_num(meta, 'bias_gyro_sigma', 0);
+ctx.estimate_bias = (ba_sig > 0) || (bg_sig > 0);
+if ctx.estimate_bias
+    ctx.n       = 5*ctx.K + 3;
+    ctx.sigma_b = 2 * [max(ba_sig, 1e-4), max(ba_sig, 1e-4), max(bg_sig, 1e-4)];
+else
+    ctx.n       = 5*ctx.K;
+    ctx.sigma_b = [];
+end
 ctx.robust    = lower(opts.robust);
 ctx.huber_k   = opts.huber_k;
 
@@ -59,12 +76,18 @@ sy  = meta.sigma_gyro * sqrt(Nk) * ctx.dt;
 sp  = sv .* Tk / sqrt(3);
 ctx.sigma_imu = max([sp sp sy sv sv], repmat(opts.sigma_floor, ctx.K-1, 1));
 
-% ---- initial guess: dead reckoning from the prior, zero bias ----
+% ---- initial guess ----
 X = zeros(ctx.n, 1);
-X(1:5) = ctx.x0_prior;
-for k = 1:ctx.K-1
-    s = ctx.idx(k):ctx.idx(k+1)-1;
-    X(sid(k+1)) = imu_propagate_2d(X(sid(k)).', [0 0 0], ctx.acc(s,:), ctx.gyro(s), ctx.dt);
+if init_from_gps
+    % Seed nodes from GPS trajectory so LM starts near the basin of attraction
+    X(1:5*ctx.K) = seed_nodes_from_gps(data.gps.t, ctx.z, ctx.valid);
+else
+    % Original baseline: dead reckoning from the prior, zero bias
+    X(1:5) = ctx.x0_prior;
+    for k = 1:ctx.K-1
+        s = ctx.idx(k):ctx.idx(k+1)-1;
+        X(sid(k+1)) = imu_propagate_2d(X(sid(k)).', [0 0 0], ctx.acc(s,:), ctx.gyro(s), ctx.dt);
+    end
 end
 
 % ---- Levenberg-Marquardt ----
@@ -97,7 +120,11 @@ est.t    = data.gps.t;
 est.pos  = S(:, 1:2);
 est.yaw  = wrap_to_pi(S(:, 3));
 est.vel  = S(:, 4:5);
-est.bias = X(end-2:end).';
+if ctx.estimate_bias
+    est.bias = X(end-2:end).';
+else
+    est.bias = [0 0 0];
+end
 est.method = sprintf('fg_ins_gps_2d (robust=%s)', ctx.robust);
 est.info.iterations = it;
 est.info.final_cost = cost;
@@ -108,8 +135,12 @@ H = J.' * J;
 if ctx.n <= 6000
     P = inv(full(H));
     dP = diag(P);
-    est.pos_std  = sqrt([dP(1:5:5*ctx.K) dP(2:5:5*ctx.K)]);
-    est.bias_std = sqrt(dP(end-2:end)).';
+    est.pos_std = sqrt([dP(1:5:5*ctx.K) dP(2:5:5*ctx.K)]);
+    if ctx.estimate_bias
+        est.bias_std = sqrt(dP(end-2:end)).';
+    else
+        est.bias_std = [0 0 0];
+    end
 end
 end
 
@@ -121,11 +152,20 @@ end
 
 function [r, J, cost] = build_system(X, ctx, needJ)
 %BUILD_SYSTEM Stack all weighted residuals and (optionally) the sparse Jacobian.
-K = ctx.K;  n = ctx.n;  bcol = n-2:n;
+K = ctx.K;  n = ctx.n;
 nv = nnz(ctx.valid);
-m  = 5 + 3 + 5*(K-1) + 2*nv;
+if ctx.estimate_bias
+    bcol = n-2:n;
+    b    = X(bcol).';
+    m    = 5 + 3 + 5*(K-1) + 2*nv;
+    nt   = 25 + 9 + 65*(K-1) + 4*nv;
+else
+    bcol = [];
+    b    = [0 0 0];
+    m    = 5 + 5*(K-1) + 2*nv;
+    nt   = 25 + 50*(K-1) + 4*nv;
+end
 r  = zeros(m, 1);
-nt = 25 + 9 + 65*(K-1) + 4*nv;              % Jacobian entries (dense blocks)
 I = zeros(nt, 1);  Jc = zeros(nt, 1);  V = zeros(nt, 1);
 row = 0;  t = 0;
 cost_gps = 0;
@@ -136,11 +176,12 @@ r(row+(1:5)) = e ./ ctx.sigma_x0;
 if needJ, add_block(row+(1:5), 1:5, diag(1 ./ ctx.sigma_x0)); end
 row = row + 5;
 
-% --- prior on bias ---
-b = X(bcol).';
-r(row+(1:3)) = b ./ ctx.sigma_b;
-if needJ, add_block(row+(1:3), bcol, diag(1 ./ ctx.sigma_b)); end
-row = row + 3;
+% --- prior on bias (only when bias estimation is enabled) ---
+if ctx.estimate_bias
+    r(row+(1:3)) = b ./ ctx.sigma_b;
+    if needJ, add_block(row+(1:3), bcol, diag(1 ./ ctx.sigma_b)); end
+    row = row + 3;
+end
 
 % --- IMU factors ---
 epsd = 1e-6;
@@ -152,16 +193,26 @@ for k = 1:K-1
     w   = 1 ./ ctx.sigma_imu(k, :);
     r(row+(1:5)) = (e .* w).';
     if needJ
-        y  = [xk b];
-        Jf = zeros(5, 8);
-        for j = 1:8                                   % numerical df/d[x_k, b]
-            yp = y;  yp(j) = yp(j) + epsd;
-            Jf(:, j) = (imu_propagate_2d(yp(1:5), yp(6:8), ctx.acc(s,:), ctx.gyro(s), ctx.dt) - f).' / epsd;
-        end
         Wd = diag(w);
-        add_block(row+(1:5), sid(k+1), Wd);           % d e / d x_{k+1} = I
-        add_block(row+(1:5), sid(k),   -Wd*Jf(:,1:5));
-        add_block(row+(1:5), bcol,     -Wd*Jf(:,6:8));
+        if ctx.estimate_bias
+            y  = [xk b];
+            Jf = zeros(5, 8);
+            for j = 1:8                               % numerical df/d[x_k, b]
+                yp = y;  yp(j) = yp(j) + epsd;
+                Jf(:, j) = (imu_propagate_2d(yp(1:5), yp(6:8), ctx.acc(s,:), ctx.gyro(s), ctx.dt) - f).' / epsd;
+            end
+            add_block(row+(1:5), sid(k+1), Wd);       % d e / d x_{k+1} = I
+            add_block(row+(1:5), sid(k),   -Wd*Jf(:,1:5));
+            add_block(row+(1:5), bcol,     -Wd*Jf(:,6:8));
+        else
+            Jf = zeros(5, 5);
+            for j = 1:5                               % numerical df/dx_k
+                xkp = xk;  xkp(j) = xkp(j) + epsd;
+                Jf(:, j) = (imu_propagate_2d(xkp, b, ctx.acc(s,:), ctx.gyro(s), ctx.dt) - f).' / epsd;
+            end
+            add_block(row+(1:5), sid(k+1), Wd);
+            add_block(row+(1:5), sid(k),   -Wd*Jf);
+        end
     end
     row = row + 5;
 end
@@ -203,4 +254,62 @@ end
 
 function s = set_default(s, name, value)
 if ~isfield(s, name) || isempty(s.(name)), s.(name) = value; end
+end
+
+function v = get_meta_num(meta, name, default_val)
+if isfield(meta, name) && ~isempty(meta.(name))
+    v = double(meta.(name));
+else
+    v = default_val;
+end
+end
+
+function [x0, s0] = default_init_from_gps(gps, valid, sigma_gps)
+idx = find(valid);
+p0  = gps.pos(idx(1), :);
+v0  = [0 0];
+if numel(idx) >= 2
+    m = min(3, numel(idx));
+    t_sub = gps.t(idx(1:m)) - gps.t(idx(1));
+    p_sub = gps.pos(idx(1:m), :);
+    if t_sub(end) > 0
+        A = [ones(m, 1), t_sub(:)];
+        coef = A \ p_sub;
+        p0 = coef(1, :);
+        v0 = coef(2, :);
+    end
+end
+yaw0 = 0;
+if norm(v0) > 0.2, yaw0 = atan2(v0(2), v0(1)); end
+x0 = [p0(1), p0(2), yaw0, v0(1), v0(2)];
+sg = max(double(sigma_gps), 1.0);
+s0 = [2*sg, 2*sg, pi, 10.0, 10.0];
+end
+
+function X0 = seed_nodes_from_gps(t_gps, z, valid)
+K = numel(t_gps);
+idx = find(valid);
+p = zeros(K, 2);
+p(:, 1) = interp1(t_gps(idx), z(idx, 1), t_gps, 'linear', 'extrap');
+p(:, 2) = interp1(t_gps(idx), z(idx, 2), t_gps, 'linear', 'extrap');
+v = zeros(K, 2);
+for k = 1:K
+    k0 = max(1, k - 1);
+    k1 = min(K, k + 1);
+    dt = t_gps(k1) - t_gps(k0);
+    if dt > 0
+        v(k, :) = (p(k1, :) - p(k0, :)) / dt;
+    end
+end
+yaw = zeros(K, 1);
+for k = 1:K
+    if norm(v(k, :)) > 0.2
+        yaw(k) = atan2(v(k, 2), v(k, 1));
+    elseif k > 1
+        yaw(k) = yaw(k - 1);
+    end
+end
+yaw = unwrap(yaw);
+S0 = [p, yaw, v];
+X0 = reshape(S0.', [], 1);
 end
