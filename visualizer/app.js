@@ -328,6 +328,18 @@
     const gpsOk = run.gps.filter((g) => g[4] === 0);
     const gpsOut = run.gps.filter((g) => g[4] === 1);
 
+    // Connect valid GPS samples into a polyline, breaking cleanly across GPS outage gaps
+    const gpsStep = run.dtStep || 1;
+    const gpsLineX = [], gpsLineY = [], gpsLineZ = [];
+    for (let i = 0; i < gpsOk.length; i++) {
+      if (i > 0 && (gpsOk[i][0] - gpsOk[i - 1][0]) > gpsStep * 2.5) {
+        gpsLineX.push(null); gpsLineY.push(null); gpsLineZ.push(null);
+      }
+      gpsLineX.push(gpsOk[i][1]);
+      gpsLineY.push(gpsOk[i][2]);
+      gpsLineZ.push(gpsOk[i][3]);
+    }
+
     const fgX = run.est.slice(0, curIdx + 1).map((p) => p[0]);
     const fgY = run.est.slice(0, curIdx + 1).map((p) => p[1]);
     const fgZ = run.est.slice(0, curIdx + 1).map((p) => p[2]);
@@ -338,7 +350,7 @@
     const traces3D = [
       { type: 'scatter3d', mode: 'lines', name: 'Quỹ đạo thật', x: gtX, y: gtY, z: gtZ, line: { color: '#121C2B', width: 4 }, visible: vis(layerEls.truth) },
       { type: 'scatter3d', mode: 'lines', name: 'IMU thuần (trôi)', x: imuX, y: imuY, z: imuZ, line: { color: '#D9381E', width: 3, dash: 'dash' }, visible: vis(layerEls.imu) },
-      { type: 'scatter3d', mode: 'markers', name: 'GPS hợp lệ', x: gpsOk.map((g) => g[1]), y: gpsOk.map((g) => g[2]), z: gpsOk.map((g) => g[3]), marker: { color: '#0F52BA', size: 3.5, opacity: 0.72 }, visible: vis(layerEls.gps) },
+      { type: 'scatter3d', mode: 'lines', name: 'GPS hợp lệ', x: gpsLineX, y: gpsLineY, z: gpsLineZ, line: { color: 'rgba(15, 82, 186, 0.78)', width: 2.5 }, connectgaps: false, visible: vis(layerEls.gps) },
       { type: 'scatter3d', mode: 'markers', name: 'GPS Outlier', x: gpsOut.map((g) => g[1]), y: gpsOut.map((g) => g[2]), z: gpsOut.map((g) => g[3]), marker: { color: '#D9381E', size: 5.5, symbol: 'x' }, visible: vis(layerEls.outlier) },
       { type: 'scatter3d', mode: 'lines', name: 'Factor Graph (Team-5A)', x: fgX, y: fgY, z: fgZ, line: { color: '#0E9F6E', width: 5 }, visible: vis(layerEls.fg) },
       { type: 'scatter3d', mode: 'markers', name: 'Vị trí hiện tại', x: [curG[0]], y: [curG[1]], z: [curG[2]], marker: { color: '#121C2B', size: 6, line: { color: '#FFFFFF', width: 1.5 } }, showlegend: false },
@@ -381,7 +393,7 @@
     const traces2D = [
       { type: 'scatter', mode: 'lines', name: 'Quỹ đạo thật', x: gtX, y: gtY, line: { color: '#121C2B', width: 2.2 }, visible: vis(layerEls.truth) },
       { type: 'scatter', mode: 'lines', name: 'IMU thuần', x: imuX, y: imuY, line: { color: '#D9381E', width: 1.8, dash: 'dash' }, visible: vis(layerEls.imu) },
-      { type: 'scatter', mode: 'markers', name: 'GPS hợp lệ', x: gpsOk.map((g) => g[1]), y: gpsOk.map((g) => g[2]), marker: { color: '#0F52BA', size: 5, opacity: 0.68 }, visible: vis(layerEls.gps) },
+      { type: 'scatter', mode: 'lines', name: 'GPS hợp lệ', x: gpsLineX, y: gpsLineY, line: { color: 'rgba(15, 82, 186, 0.72)', width: 1.8 }, connectgaps: false, visible: vis(layerEls.gps) },
       { type: 'scatter', mode: 'markers', name: 'Outlier', x: gpsOut.map((g) => g[1]), y: gpsOut.map((g) => g[2]), marker: { color: '#D9381E', size: 8, symbol: 'x' }, visible: vis(layerEls.outlier) },
       { type: 'scatter', mode: 'lines', name: 'Factor Graph', x: fgX, y: fgY, line: { color: '#0E9F6E', width: 2.8 }, visible: vis(layerEls.fg) },
       { type: 'scatter', mode: 'markers', name: 'Xe hiện tại', x: [curG[0]], y: [curG[1]], marker: { color: '#121C2B', size: 9, line: { color: '#FFFFFF', width: 1.5 } }, showlegend: false },
