@@ -34,9 +34,10 @@
     <!-- SECTION 1: PROJECT OVERVIEW (Problem, Solution, Algorithm, Pipeline) -->
     <section id="overview" class="lab-section">
       <div class="section-header">
-        <h1>1. Tổng quan dự án: hợp nhất IMU và GPS 3D</h1>
+        <h1>1. Tổng quan dự án: hợp nhất IMU và GPS (2D Baseline &amp; 3D Mở rộng)</h1>
         <p>
-          Ước lượng quỹ đạo 3D của xe tự hành/UAV bằng cách kết hợp cảm biến quán tính IMU (100 Hz) và GPS (1 Hz).
+          <strong>Baseline 2D chuẩn chung:</strong> quỹ đạo phẳng (x–y), <strong>IMU 50 Hz</strong> &amp; <strong>GPS 2 Hz</strong>, nhiễu trắng (CSV/JSON).
+          <strong>Bản mở rộng 3D (Team-5A · S1–S4):</strong> quỹ đạo 3D, <strong>IMU 100 Hz</strong> &amp; <strong>GPS 1 Hz</strong> (Challenge C1: GPS 2 Hz), có bias, mất sóng hầm và outlier.
         </p>
       </div>
 
@@ -44,14 +45,14 @@
         <article class="panel card-pad border-top-warn">
           <h3>Bài toán đặt ra</h3>
           <p>
-            GPS cho vị trí tuyệt đối nhưng chậm (1 Hz), sai 1.5–3 m, dễ nhảy bậy 15–40 m (outlier) hoặc mất sóng khi vào hầm. IMU đo mượt 100 Hz nhưng tích phân nhanh chóng bị trôi do sai số lệch nền (bias).
+            GPS cho vị trí tuyệt đối nhưng tần số thấp (2 Hz ở Baseline 2D; 1 Hz ở 3D S1–S4), sai số 1.2–3 m và ở bản 3D có thể nhảy bậy 15–40 m (outlier) hoặc mất sóng khi vào hầm. IMU đo nhanh (50 Hz / 100 Hz) nhưng tích phân nhanh chóng bị trôi do nhiễu và bias.
           </p>
         </article>
 
         <article class="panel card-pad border-top-gps">
           <h3>Giải pháp Factor Graph</h3>
           <p>
-            Mô hình hóa quỹ đạo thành đồ thị nhân tử ràng buộc IMU 100 Hz và GPS 1 Hz, đồng thời ước lượng bias IMU, vận tốc GPS, bù lệch tâm ăng-ten, loại ngoại lai bằng hàm Cauchy và khử nhiễu GPS trôi chậm.
+            Mô hình hóa quỹ đạo thành đồ thị nhân tử ràng buộc IMU (50 Hz / 100 Hz) và GPS (2 Hz / 1 Hz): bản Baseline 2D tự khởi tạo từ GPS và khử nhiễu trắng; bản mở rộng 3D ước lượng thêm bias IMU, vận tốc GPS, lever arm, loại ngoại lai bằng Cauchy và khử nhiễu GPS trôi chậm.
           </p>
         </article>
 
@@ -124,7 +125,8 @@
           <div>
             <label for="demoMode">Chế độ thuật toán</label>
             <select id="demoMode">
-              <option value="real" selected>Dữ liệu thật MATLAB (S1–S4)</option>
+              <option value="real" selected>Dữ liệu thật MATLAB 3D (S1–S4 · 100 Hz / 1 Hz)</option>
+              <option value="baseline_2d">Baseline 2D chuẩn chung (IMU 50 Hz · GPS 2 Hz)</option>
               <option value="v1_batch">V1 Batch Offline (Bộ giải 3D thật)</option>
               <option value="v2_realtime">V2 Real-Time Sliding Window (Cửa sổ 12s)</option>
             </select>
@@ -241,7 +243,7 @@
         <div class="demo-layer-row">
           <label class="toggle-inline"><input type="checkbox" id="lyrTruth" checked><span>Quỹ đạo thật</span></label>
           <label class="toggle-inline"><input type="checkbox" id="lyrImu"><span>IMU thuần (trôi t²)</span></label>
-          <label class="toggle-inline"><input type="checkbox" id="lyrGps" checked><span>GPS 1 Hz</span></label>
+          <label class="toggle-inline"><input type="checkbox" id="lyrGps" checked><span id="lyrGpsLabel">GPS 1 Hz</span></label>
           <label class="toggle-inline"><input type="checkbox" id="lyrOutlier" checked><span>Outliers</span></label>
           <label class="toggle-inline"><input type="checkbox" id="lyrFg" checked><span>Factor Graph (Team-5A)</span></label>
         </div>
@@ -334,7 +336,7 @@
         <ul>
           <li><strong style="color:#121C2B;">Đường đen:</strong> quỹ đạo tham chiếu chuẩn.</li>
           <li><strong style="color:#D9381E;">Đường đỏ đứt:</strong> IMU thuần không có GPS nên trôi nhanh (tắt mặc định để dễ quan sát).</li>
-          <li><strong style="color:#0F52BA;">Chấm xanh &amp; dấu × đỏ:</strong> tín hiệu GPS 1 Hz và các điểm nhảy bậy 15–40 m.</li>
+          <li><strong style="color:#0F52BA;">Chấm xanh &amp; dấu × đỏ:</strong> tín hiệu GPS (2 Hz ở Baseline 2D / 1 Hz ở 3D S1–S4) và các điểm nhảy bậy 15–40 m.</li>
           <li><strong style="color:#0E9F6E;">Đường xanh lá:</strong> quỹ đạo Factor Graph tối ưu (kèm trọng số Cauchy màu cam tại outlier).</li>
         </ul>
       </div>
@@ -844,9 +846,9 @@
         <button type="button" class="seg-btn" data-pitch-tab="task2">Pitch riêng Task 2 (Data)</button>
       </div>
       <blockquote class="pitch-quote" id="pitchQuoteProj">
-        "Bài toán là ước lượng quỹ đạo 3D của xe hoặc UAV. <strong>IMU</strong> đo nhanh (100 Hz) nhưng có bias, tích phân hai lần nên sai số vị trí tăng nhanh theo thời gian. <strong>GPS</strong> chậm (1 Hz) và nhiễu vài mét nhưng không trôi tích lũy; đổi lại hay mất sóng hoặc nhảy bậy (outlier).<br><br>
-        Nhóm em biểu diễn bài toán bằng <strong>factor graph</strong>: mỗi giây có 18 ẩn (hướng trên SO(3), vị trí, vận tốc, bias IMU, sai số GPS trôi chậm). Các nút nối với nhau bằng <strong>IMU preintegration</strong>, factor bias, vận tốc GPS và hàm <strong>Cauchy</strong> chống outlier, giải tối ưu thưa bằng Levenberg–Marquardt.<br><br>
-        So với baseline, nhóm giảm RMSE ngang kịch bản chính từ <strong>28.9 m xuống 0.57 m</strong>, và trong đoạn mất GPS 30 s (đường hầm) giảm từ <strong>73.7 m xuống 0.71 m</strong>."
+        "Bài toán là ước lượng quỹ đạo của xe tự hành/UAV bằng cách hợp nhất IMU và GPS. Ở <strong>Baseline 2D chuẩn chung</strong> (IMU <strong>50 Hz</strong>, GPS <strong>2 Hz</strong>, chỉ nhiễu trắng), bộ giải Factor Graph giảm RMSE từ <strong>1.76 m xuống 0.38 m</strong> (−78.2%).<br><br>
+        Ở <strong>bản mở rộng 3D</strong> (IMU <strong>100 Hz</strong>, GPS <strong>1 Hz</strong>), nhóm mô hình hóa đủ bias IMU, mất sóng hầm 15–30 s và outlier 15–40 m bằng <strong>factor graph 3D</strong> trên SO(3) (18 ẩn/nút, <strong>IMU preintegration</strong>, vận tốc GPS, lever arm và hàm <strong>Cauchy</strong> chống outlier), giải tối ưu thưa bằng Levenberg–Marquardt.<br><br>
+        So với baseline 3D, nhóm giảm RMSE ngang kịch bản chính từ <strong>28.9 m xuống 0.57 m</strong>, và trong đoạn mất GPS 30 s (đường hầm) giảm từ <strong>73.7 m xuống 0.71 m</strong>."
       </blockquote>
       <blockquote class="pitch-quote" id="pitchQuoteTask2" hidden>
         "Em phụ trách <strong>Thiết kế và Kiểm định bộ dữ liệu 3D (Task 2)</strong>.<br><br>

@@ -495,12 +495,13 @@
       gpsBadge.textContent = `OUTLIER +${gMatch[5].toFixed(0)}m (BỊ LỌC)`;
       gpsBadge.className = 'status-pill outlier';
     } else {
-      gpsBadge.textContent = 'GPS 1 Hz OK';
+      gpsBadge.textContent = `GPS ${run.gpsHz || 1} Hz OK`;
       gpsBadge.className = 'status-pill ok';
     }
 
     document.getElementById('demoTimeLabel').textContent = `${t} / ${run.duration} s`;
     demoScrubber.max = run.duration;
+    demoScrubber.step = run.dtStep || 1;
     demoScrubber.value = t;
 
     document.getElementById('liveTime').textContent = `t = ${t} s · ${inOut ? 'MẤT GPS' : 'GPS OK'}`;
@@ -530,6 +531,11 @@
       const m = demoMode.value;
       if (m === 'real') {
         activeRun = buildRealRun(demoRealScen.value);
+      } else if (m === 'baseline_2d') {
+        activeRun = window.DemoSolver.runBaseline2DDemo({
+          duration: Math.min(60, parseFloat(demoDuration.value) || 30),
+          seed: demoSeed.value,
+        });
       } else {
         activeRun = window.DemoSolver.runFactorGraphDemo({
           solverMode: m,
@@ -564,8 +570,11 @@
     document.getElementById('demoStatusBadge').textContent = activeRun.title;
     document.getElementById('demoSolveBadge').textContent = activeRun.solveBadge;
     document.getElementById('demoMaxErrBadge').textContent = `Max: ${Math.max(...activeRun.errH).toFixed(2)} m`;
+    const lyrGpsLbl = document.getElementById('lyrGpsLabel');
+    if (lyrGpsLbl) lyrGpsLbl.textContent = `GPS ${activeRun.gpsHz || 1} Hz`;
 
     const spd = parseFloat(demoSpeed.value);
+    const dtStep = activeRun.dtStep || 1;
     if (spd === 0) {
       simTime = activeRun.duration;
       simPlaying = false;
@@ -576,7 +585,7 @@
       demoPlayPauseBtn.textContent = 'Tạm dừng';
     }
     lastLoggedSec = -1;
-    lastPlottedIdx = Math.round(simTime);
+    lastPlottedIdx = Math.min(activeRun.t.length - 1, Math.max(0, Math.round(simTime / dtStep)));
     buildPlotlyPlots(activeRun, lastPlottedIdx);
   }
 
@@ -587,11 +596,12 @@
 
     if (activeRun) {
       const spd = parseFloat(demoSpeed.value) || 5;
+      const dtStep = activeRun.dtStep || 1;
       if (simPlaying && parseFloat(demoSpeed.value) !== 0) {
         simTime += dt * spd;
         if (simTime > activeRun.duration) simTime = 0;
       }
-      const curIdx = Math.min(activeRun.t.length - 1, Math.max(0, Math.round(simTime)));
+      const curIdx = Math.min(activeRun.t.length - 1, Math.max(0, Math.round(simTime / dtStep)));
       if (curIdx !== lastPlottedIdx) {
         lastPlottedIdx = curIdx;
         updatePlotlyCursor(activeRun, curIdx);
@@ -603,14 +613,20 @@
   }
 
   function syncDemoFields() {
-    const isReal = demoMode.value === 'real';
+    const m = demoMode.value;
+    const isReal = m === 'real';
+    const isBase2d = m === 'baseline_2d';
     const trajM = demoTrajMode.value;
     document.getElementById('realBox').hidden = !isReal;
-    ['customBoxTrajMode', 'customBoxGrade', 'customBoxDur', 'customBoxSeed', 'customBoxOutage', 'customBoxOutlier', 'solverOptsRow'].forEach((id) => {
+    ['customBoxTrajMode', 'customBoxGrade', 'customBoxOutage', 'customBoxOutlier', 'solverOptsRow'].forEach((id) => {
+      document.getElementById(id).hidden = isReal || isBase2d;
+    });
+    ['customBoxDur', 'customBoxSeed'].forEach((id) => {
       document.getElementById(id).hidden = isReal;
     });
-    document.getElementById('customBoxPreset').hidden = isReal || trajM !== 'preset';
-    document.getElementById('customEqRow').hidden = isReal || trajM !== 'custom_equation';
+    if (isBase2d && parseFloat(demoDuration.value) > 60) demoDuration.value = 30;
+    document.getElementById('customBoxPreset').hidden = isReal || isBase2d || trajM !== 'preset';
+    document.getElementById('customEqRow').hidden = isReal || isBase2d || trajM !== 'custom_equation';
   }
 
   demoMode.addEventListener('change', () => { syncDemoFields(); launchExperiment(); });
