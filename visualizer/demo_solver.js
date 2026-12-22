@@ -67,10 +67,10 @@
   }
 
   function generateTrajectory3D(opts) {
-    const dur = Math.max(20, Math.min(120, Number(opts.duration) || 60));
+    const dur = Math.max(20, Math.min(120, Math.round(Number(opts.duration) || 60)));
     const mode = opts.trajMode || 'preset';
     const preset = opts.preset || 'spiral_3d';
-    const seed = Number(opts.seed) || 42;
+    const seed = Number.isFinite(Number(opts.seed)) ? Math.round(Number(opts.seed)) : 42;
 
     let posFn;
     if (mode === 'custom_equation') {
@@ -114,6 +114,13 @@
       const p0 = posFn(tk);
       const pm = posFn(tk - eps);
       const pp = posFn(tk + eps);
+      if (
+        !p0.every(Number.isFinite) ||
+        !pm.every(Number.isFinite) ||
+        !pp.every(Number.isFinite)
+      ) {
+        throw new Error(`Biểu thức quỹ đạo cho giá trị không hợp lệ (NaN/Inf) tại t = ${tk} s.`);
+      }
       const vx = (pp[0] - pm[0]) / (2 * eps);
       const vy = (pp[1] - pm[1]) / (2 * eps);
       const vz = (pp[2] - pm[2]) / (2 * eps);
@@ -144,11 +151,12 @@
     const outProb = Math.max(0, Math.min(0.3, Number(opts.outlierProb) || 0));
     const leverArm = [0.3, 0.0, 0.5];
 
-    const gradePrm = {
+    const gradeMap = {
       ideal: { ba0: [0, 0, 0], bg0: [0, 0, 0], accW: 0.002, rwA: 0, biA: 0, misDeg: 0 },
       consumer: { ba0: [0.147, -0.098, 0.196], bg0: [0.0052, -0.0035, 0.0044], accW: 0.015, rwA: 0.002, biA: 0.001, misDeg: 0.5 },
       tactical: { ba0: [0.010, -0.008, 0.012], bg0: [2.4e-5, -1.9e-5, 2.9e-5], accW: 0.003, rwA: 0.0002, biA: 0.0001, misDeg: 0.02 },
-    }[grade];
+    };
+    const gradePrm = gradeMap[grade] || gradeMap.consumer;
 
     const K = traj.t.length;
     const accMeas = []; // Effective world-frame interval acceleration meas per step k (size K-1)
@@ -569,8 +577,8 @@
   // Shared 2D Baseline Demo: IMU 50 Hz, GPS 2 Hz, planar figure-8, white noise only (no bias/outage/outlier)
   function runBaseline2DDemo(opts) {
     const t0 = performance.now();
-    const dur = Math.max(15, Math.min(120, Number(opts.duration) || 30));
-    const seed = Number(opts.seed) || 42;
+    const dur = Math.max(15, Math.min(120, Math.round(Number(opts.duration) || 30)));
+    const seed = Number.isFinite(Number(opts.seed)) ? Math.round(Number(opts.seed)) : 42;
     const imuHz = 50;
     const gpsHz = 2;
     const dtImu = 1 / imuHz;

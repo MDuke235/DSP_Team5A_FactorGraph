@@ -30,8 +30,8 @@ body {
   font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
   background-color: var(--bg-canvas);
   color: var(--ink);
-  line-height: 1.6;
-  font-size: 15px;
+  line-height: 1.62;
+  font-size: 15.5px;
 }
 
 code, .mono, .mono-stat, .mono-badge {
@@ -115,7 +115,13 @@ code {
   color: var(--ink);
 }
 
-.btn-pitch {
+.topnav a.active {
+  background: var(--imu-soft);
+  color: var(--imu);
+  font-weight: 600;
+}
+
+.btn-present {
   background: var(--ink);
   color: #fff;
   border: 0;
@@ -127,10 +133,15 @@ code {
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
+  transition: background-color 0.15s;
 }
 
-.btn-pitch:hover {
+.btn-present:hover {
   background: var(--imu);
+}
+
+.btn-present.is-fullscreen {
+  background: var(--gps);
 }
 
 /* Main Container */
@@ -216,7 +227,108 @@ code {
   max-width: 82ch;
 }
 
-/* Section 1: Project Overview */
+/* Section 1: Presentation Hero Banner & Project Overview */
+.hero-banner {
+  padding: 24px 26px;
+  margin-bottom: 18px;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F7FAFF 65%, #F2FBF7 100%);
+  border-top: 4px solid var(--imu);
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.hero-tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--imu);
+  background: var(--imu-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.hero-main h1 {
+  margin: 0 0 10px;
+  font-size: clamp(1.55rem, 2.5vw, 2.05rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.hero-desc {
+  margin: 0 0 16px;
+  font-size: 14.5px;
+  color: var(--ink-muted);
+  max-width: 66ch;
+}
+
+.hero-team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.team-chip {
+  font-size: 12.2px;
+  color: var(--ink-muted);
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px 10px;
+}
+
+.team-chip strong {
+  color: var(--ink);
+}
+
+.hero-kpis {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.kpi-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--imu);
+  border-radius: var(--radius);
+  padding: 11px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kpi-card.kpi-gps { border-left-color: var(--gps); }
+.kpi-card.kpi-imu { border-left-color: var(--imu); }
+.kpi-card.kpi-gold { border-left-color: var(--gold); }
+
+.kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.kpi-val {
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.kpi-card.kpi-gps .kpi-val { color: var(--gps); }
+.kpi-card.kpi-imu .kpi-val { color: var(--imu); }
+.kpi-card.kpi-gold .kpi-val { color: var(--gold); }
+
+.kpi-sub {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
 .summary-3col {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -996,59 +1108,33 @@ tr:last-child td { border-bottom: 0; }
 .status-list li.ok { background: var(--gps-soft); border-left-color: var(--gps); }
 .status-list li.warn { background: var(--gold-soft); border-left-color: var(--gold); }
 
-/* Modal */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: rgba(18, 28, 43, 0.55);
+/* Footer */
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.footer-inner {
+  padding: 16px 20px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 20px;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-.modal-backdrop[hidden] { display: none; }
-.modal-card {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  max-width: 700px;
-  width: 100%;
-  padding: 20px 22px;
-  box-shadow: 0 18px 40px rgba(18, 28, 43, 0.22);
+.footer-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
 }
-
-.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.modal-head h3 { margin: 0; font-size: 16px; }
-.modal-tabs { margin-bottom: 12px; }
-.close-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  width: 30px;
-  height: 30px;
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.pitch-quote {
-  margin: 0;
-  padding: 14px 16px;
-  background: var(--bg-inset);
-  border-left: 4px solid var(--imu);
-  border-radius: 4px;
-  font-size: 14px;
-  line-height: 1.7;
-}
-
-.pitch-quote[hidden] { display: none; }
 
 /* Responsive */
 @media (max-width: 1020px) {
   .topbar-inner,
   .topnav { flex-wrap: wrap; }
+  .hero-banner,
   .summary-3col,
   .repo-map-grid,
   .pipe-detail,
