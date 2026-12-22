@@ -1,25 +1,28 @@
 project:
   name: "DSP Challenge - Project 5: Factor-Graph INS/GPS Fusion"
   group_id: "Team-5A"
-  topic: "Factor-graph fusion of IMU (100 Hz) and GPS (1 Hz) for UAV trajectory estimation"
-  interface_version: "0.1.0"
+  topic: "Factor-graph fusion of IMU (100 Hz) and GPS (1-2 Hz) for 3D UAV/UGV trajectory estimation"
+  interface_version: "1.0.0"
 
 runtime:
-  language: "MATLAB (R2019b+, base MATLAB only for the baseline)"
-  entrypoint: "run_algorithm.m"
-  command: "matlab -batch \"est = run_algorithm('data/baseline/baseline_seed42.mat');\""
+  language: "MATLAB (R2019b+, base MATLAB only; optional Node.js for web visualizer)"
+  entrypoint: "ins_gps_3d/fg_fusion.m"
+  baseline_entrypoint: "run_algorithm.m"
+  command: "matlab -batch \"cd ins_gps_3d; run_group\""
   max_runtime_seconds: 120
 
 data:
   sampling_rate_hz:
     imu: 100
-    gps: 1
-  units: "SI: m, s, rad, m/s, m/s^2, rad/s; local ENU frame (planar)"
+    gps: [1, 2]
+  units: "SI: m, s, rad, m/s, m/s^2, rad/s; local ENU world frame, FLU body frame"
   baseline_generator_command: "matlab -batch \"setup_paths; generate_baseline(baseline_config(), 'data/baseline/baseline_seed42.mat');\""
-  advanced_generator_command: "TODO (Phase 2)"
+  advanced_generator_command: "matlab -batch \"cd ins_gps_3d; generate_group_data\""
+  challenge_generator_command: "matlab -batch \"cd ins_gps_3d; generate_challenge_data\""
 
 evaluation:
-  command: "matlab -batch \"run_all\""
-  primary_metric: "rmse_pos (horizontal position RMSE over all GPS epochs, metres)"
-  secondary_metrics: ["rmse_pos_outage", "max_err_outage", "final_err", "rmse_yaw_deg", "bias_err"]
+  command: "matlab -batch \"cd ins_gps_3d; run_group\""
+  monte_carlo_command: "matlab -batch \"cd ins_gps_3d; run_monte_carlo\""
+  primary_metric: "rmseH (horizontal position RMSE over all GPS epochs, metres)"
+  secondary_metrics: ["rmse3D", "rmseOutH", "maxH", "rmseVel", "rmseAtt"]
   higher_is_better: false

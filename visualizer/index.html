@@ -407,17 +407,17 @@
       </div>
 
       <div class="panel table-wrap audit-table-card">
-        <h3>Kết quả kiểm định dữ liệu tự động (Seed 2026)</h3>
+        <h3>Kết quả kiểm định dữ liệu đầu vào tự động (Seed 2026)</h3>
         <table>
           <thead>
             <tr>
               <th>Kịch bản</th>
               <th>Số mẫu IMU / GPS</th>
-              <th>NaN / Inf</th>
-              <th>Vòng kín 120 s (IMU lý tưởng)</th>
-              <th>Mức nhiễu IMU (đo/đặt)</th>
-              <th>Outliers &amp; Outage</th>
-              <th>Trạng thái</th>
+              <th>Lỗi NaN / Inf<br><small style="font-weight:400;">(chuẩn = 0)</small></th>
+              <th>Tích phân vòng kín 120 s<br><small style="font-weight:400;">(ngưỡng &lt; 0.5 m)</small></th>
+              <th>Nhiễu IMU đo / đặt<br><small style="font-weight:400;">(ngưỡng 0.7–1.3×)</small></th>
+              <th>Outliers (15–40 m) &amp; Mất sóng<br><small style="font-weight:400;">(0 mẫu lọt vào hầm)</small></th>
+              <th>Kết luận kiểm định</th>
             </tr>
           </thead>
           <tbody>
@@ -425,40 +425,50 @@
               <td><code>S1_figure8_ideal</code></td>
               <td>12,001 / 121</td>
               <td>0</td>
-              <td>0.0014 m</td>
-              <td>Lý tưởng (0)</td>
+              <td>0.0014 m (1.4 mm)</td>
+              <td>Lý tưởng (không nhiễu)</td>
               <td>0 outlier · 0 s mất sóng</td>
-              <td><span class="status-pill ok">ĐẠT [0a–5b]</span></td>
+              <td><span class="status-pill ok" title="Vượt qua toàn bộ 7/7 tiêu chí áp dụng cho kịch bản lý tưởng">ĐẠT (7/7 tiêu chí)</span></td>
             </tr>
             <tr>
               <td><code>S2_figure8_consumer</code></td>
               <td>12,001 / 105</td>
               <td>0</td>
-              <td>0.0014 m</td>
+              <td>0.0014 m (1.4 mm)</td>
               <td>Acc 0.997× · Gyro 1.002×</td>
-              <td>4 outliers (max 31.1 m) · Outage 40–55 s</td>
-              <td><span class="status-pill ok">ĐẠT [0a–5c]</span></td>
+              <td>4 outliers (max 31.1 m) · Hầm 40–55 s (0 mẫu lọt)</td>
+              <td><span class="status-pill ok" title="Vượt qua toàn bộ 10/10 tiêu chí kiểm định dữ liệu">ĐẠT (10/10 tiêu chí)</span></td>
             </tr>
             <tr>
               <td><code>S3_figure8_tunnel</code></td>
               <td>12,001 / 90</td>
               <td>0</td>
-              <td>0.0014 m</td>
+              <td>0.0014 m (1.4 mm)</td>
               <td>Acc 0.997× · Gyro 1.002×</td>
-              <td>4 outliers (max 31.1 m) · Outage 40–70 s</td>
-              <td><span class="status-pill ok">ĐẠT [0a–5c]</span></td>
+              <td>4 outliers (max 31.1 m) · Hầm 40–70 s (0 mẫu lọt)</td>
+              <td><span class="status-pill ok" title="Vượt qua toàn bộ 10/10 tiêu chí kiểm định dữ liệu">ĐẠT (10/10 tiêu chí)</span></td>
             </tr>
             <tr>
               <td><code>S4_figure8_outliers</code></td>
               <td>12,001 / 121</td>
               <td>0</td>
-              <td>0.0014 m</td>
+              <td>0.0014 m (1.4 mm)</td>
               <td>Acc 0.997× · Gyro 1.002×</td>
               <td>12 outliers (max 40.28 m) · 0 s mất sóng</td>
-              <td><span class="status-pill ok">ĐẠT [0a–5c]</span></td>
+              <td><span class="status-pill ok" title="Vượt qua toàn bộ 10/10 tiêu chí kiểm định dữ liệu">ĐẠT (10/10 tiêu chí)</span></td>
             </tr>
           </tbody>
         </table>
+        <div class="panel-foot">
+          <strong>Ý nghĩa trạng thái ĐẠT:</strong> Mỗi bộ dữ liệu phải thỏa mãn đồng thời 10 bài kiểm tra vật lý &amp; thống kê tự động —
+          <strong>(1)</strong> 0 lỗi NaN/Inf &amp; đúng nhịp 100 Hz/1 Hz;
+          <strong>(2)</strong> đổi hệ tọa độ ENU↔LLA lệch &lt; 1 mm;
+          <strong>(3)</strong> trọng lực lúc đứng yên lệch &lt; 0.001 m/s²;
+          <strong>(4)</strong> tích phân ngược IMU lý tưởng 120 s lệch &lt; 0.5 m (thực tế 1.4 mm);
+          <strong>(5)</strong> độ lệch chuẩn nhiễu IMU (0.7–1.3×) &amp; GPS (0.6–1.4×) khớp datasheet;
+          <strong>(6)</strong> 0 mẫu GPS lọt vào vùng mất sóng &amp; biên độ outlier đúng dải 15–40 m.
+          <em>(Kịch bản S1 lý tưởng không đặt nhiễu IMU và outlier nên áp dụng 7/7 tiêu chí.)</em>
+        </div>
       </div>
 
       <div class="panel table-wrap audit-table-card" style="margin-top:16px;">
