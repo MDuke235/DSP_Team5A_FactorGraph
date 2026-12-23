@@ -396,12 +396,13 @@
 
         <div class="panel">
           <div class="panel-head">
-            <span class="panel-title">Monte Carlo (10 seed 201–210): Baseline vs Team-5A</span>
+            <span class="panel-title">Monte Carlo (10 lần chạy ngẫu nhiên): Baseline vs Team-5A</span>
             <span class="mono-badge">Đơn vị: mét (RMSE ngang)</span>
           </div>
           <canvas id="mcCanvas" width="520" height="330"></canvas>
           <div class="panel-foot">
-            Trung bình 10 seed: S2 (28.60 → <strong>0.78 m</strong>), S3 (42.49 → <strong>0.99 m</strong>), S4 (26.22 → <strong>0.74 m</strong>). Seed xấu nhất (204) vẫn dưới 1.80 m.
+            <strong>Cách chạy Monte Carlo:</strong> Lặp 10 lần sinh nhiễu độc lập trên mỗi kịch bản S2, S3, S4 (tổng 30 lần chạy với nhiễu IMU/GPS &amp; outlier đổi mới hoàn toàn) để chứng minh thuật toán ổn định, không ăn may.
+            Trung bình 10 lần: S2 (28.60 → <strong>0.78 m</strong>), S3 (42.49 → <strong>0.99 m</strong>), S4 (26.22 → <strong>0.74 m</strong>); lần xấu nhất vẫn dưới <strong>1.80 m</strong>.
           </div>
         </div>
       </div>
@@ -459,15 +460,32 @@
             </tr>
           </tbody>
         </table>
-        <div class="panel-foot">
-          <strong>Ý nghĩa trạng thái ĐẠT:</strong> Mỗi bộ dữ liệu phải thỏa mãn đồng thời 10 bài kiểm tra vật lý &amp; thống kê tự động —
-          <strong>(1)</strong> 0 lỗi NaN/Inf &amp; đúng nhịp 100 Hz/1 Hz;
-          <strong>(2)</strong> đổi hệ tọa độ ENU↔LLA lệch &lt; 1 mm;
-          <strong>(3)</strong> trọng lực lúc đứng yên lệch &lt; 0.001 m/s²;
-          <strong>(4)</strong> tích phân ngược IMU lý tưởng 120 s lệch &lt; 0.5 m (thực tế 1.4 mm);
-          <strong>(5)</strong> độ lệch chuẩn nhiễu IMU (0.7–1.3×) &amp; GPS (0.6–1.4×) khớp datasheet;
-          <strong>(6)</strong> 0 mẫu GPS lọt vào vùng mất sóng &amp; biên độ outlier đúng dải 15–40 m.
-          <em>(Kịch bản S1 lý tưởng không đặt nhiễu IMU và outlier nên áp dụng 7/7 tiêu chí.)</em>
+        <div class="panel-foot audit-criteria-box">
+          <div class="audit-criteria-grid">
+            <div>
+              <strong>A. 7 tiêu chí cốt lõi (áp dụng mọi kịch bản → 7/7 ở S1):</strong>
+              <ol class="criteria-list">
+                <li><strong>Không NaN/Inf:</strong> 100% số liệu hữu hạn, không lỗi chia 0.</li>
+                <li><strong>Đúng kích thước &amp; nhịp lấy mẫu:</strong> IMU <code>N×3</code> (100 Hz đều, lệch &lt; 10⁻⁶ s), GPS <code>M×3</code>.</li>
+                <li><strong>Đổi hệ ENU ↔ LLA vòng kín:</strong> 500 điểm ngẫu nhiên lệch tối đa <strong>&lt; 1 mm</strong>.</li>
+                <li><strong>Trọng lực lúc đứng yên:</strong> gia tốc kế lý tưởng đo đúng <code>[0, 0, 9.81] m/s²</code> (lệch &lt; 0.001).</li>
+                <li><strong>Tích phân vòng kín 120 s:</strong> IMU lý tưởng tích phân lại lệch <strong>&lt; 0.5 m</strong> (thực tế <strong>1.4 mm</strong>).</li>
+                <li><strong>Mức nhiễu GPS ngang:</strong> tỉ số đo/đặt (đã bỏ outlier) trong <strong>0.6–1.4×</strong>.</li>
+                <li><strong>Vùng mất sóng (Outage):</strong> <strong>0 mẫu GPS</strong> lọt vào khoảng hầm.</li>
+              </ol>
+            </div>
+            <div>
+              <strong>B. 3 tiêu chí bổ sung cho cảm biến thật (thêm ở S2–S4 → 10/10):</strong>
+              <ol class="criteria-list" start="8">
+                <li><strong>Mức nhiễu gia tốc kế (Acc):</strong> tỉ số đo/đặt khớp datasheet MPU-6050 trong <strong>0.7–1.3×</strong> (thực tế <strong>0.997×</strong>).</li>
+                <li><strong>Mức nhiễu con quay (Gyro):</strong> tỉ số đo/đặt trong <strong>0.7–1.3×</strong> (thực tế <strong>1.002×</strong>).</li>
+                <li><strong>Biên độ điểm nhảy bậy (Outlier):</strong> khớp đúng dải <strong>15–40 m</strong> đã cấu hình (S2–S3 max 31.1 m; S4 max 40.28 m).</li>
+              </ol>
+              <p class="criteria-note">
+                <em>Lý do S1 là 7/7:</em> S1 là kịch bản lý tưởng (nhiễu IMU = 0, outlier = 0) nên 3 tiêu chí 8–10 không áp dụng; S2–S4 có cảm biến thật &amp; outlier nên kiểm định đủ 10/10 tiêu chí.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 

@@ -734,6 +734,43 @@ code {
   margin-top: 0;
 }
 
+.audit-criteria-box {
+  padding: 14px 18px;
+}
+
+.audit-criteria-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.criteria-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12.8px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.criteria-list li {
+  margin-bottom: 4px;
+}
+
+.criteria-list strong {
+  color: var(--ink);
+}
+
+.criteria-note {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  background: var(--bg-inset);
+  border-left: 3px solid var(--imu);
+  border-radius: 4px;
+  font-size: 12.4px;
+  color: var(--ink-muted);
+}
+
 /* Section 4: DSP Knowledge */
 .filtering-cards,
 .formula-grid {
@@ -1142,6 +1179,7 @@ tr:last-child td { border-bottom: 0; }
   .demo-diag-grid,
   .demo-plots-grid,
   .results-grid,
+  .audit-criteria-grid,
   .filtering-cards,
   .formula-grid,
   .lab-grid,
